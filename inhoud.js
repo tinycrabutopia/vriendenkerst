@@ -8,7 +8,7 @@
    ------------------------------------------------------------------ */
 
 // Het webadres van het Google-script achter de Sheet (eindigt op /exec). Leeg = alleen de lokale stand.
-const SCORE_URL = "";
+const SCORE_URL = "https://script.google.com/macros/s/AKfycbx3gAzEnu0OJ6HTaTRbK-NCcuTi1icK9u3AwUADNRur5WSEcVAUpQrkYgBlTCn4O7l0/exec";
 
 /* De negen vechters. n = strijdnaam, e = echte naam (mag leeg), u = uiterlijk als rij nummers:
    versie, huid, haar, haarkleur, gezicht, outfit, hoofd, attribuut, decor, spreuk (de lijsten staan bovenin figuren.js, tellen vanaf 0).
