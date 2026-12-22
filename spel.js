@@ -11,7 +11,8 @@ const VERS = () => ({ naam: "", id: Math.random() * 65535 | 0, look: { wie: null
 let S = VERS(); try { const n = JSON.parse(localStorage.getItem(SLEUTEL)); if (n) Object.assign(S, n); else { const o = JSON.parse(localStorage.getItem("niet-inkakken-1")); if (o) for (const k of ["naam", "id", "bezit", "rondes", "best", "menu", "tafel", "geluid"]) if (o[k] != null) S[k] = o[k]; } } catch { }
 let meld = () => { }; // wordt het doorsturen naar het live scorebord, zie onder
 let kiest = false; // zolang je nog kunt wisselen, gaat er niets naar het live scorebord
-const bewaar = () => { try { localStorage.setItem(SLEUTEL, JSON.stringify(S)); } catch { } if (!kiest) meld(); };
+let gewist = false; // na wisAlles() schrijft niets meer iets terug
+const bewaar = () => { if (gewist) return; try { localStorage.setItem(SLEUTEL, JSON.stringify(S)); } catch { } if (!kiest) meld(); };
 // tot versie 3 was 01:00 het einde (toen opgeslagen als 16)
 if (!S.v) { S.v = 3; S.best.i = Math.min(15, S.best.i); S.vrienden.forEach(v => v.i = Math.min(15, v.i)); }
 if (!S.bling) S.bling = level({ bezit: S.bezit, p: S.best.p }); // hoeveel BLING-sterren je al hebt zien schitteren
@@ -586,10 +587,12 @@ function kiesVraag() {
   const k = wissel(over)[0]; gehad.push(k); rij.push(soort(l[k])); R.vraag = [R.i, k]; bewaar(); return l[k];
 }
 const DOEL = { oven: "kip", tap: "bierhelm", snij: "mes", stapel: "borden", heat: "draak", bed: "teddy", licht: "nachtkijker", dans: "cactus", sneeuw: "pinguin" };
+// Een uur met een gerecht heet in het spel precies zoals op de menukaart.
+const opKaart = h => h[h.hier || "gerecht"], uurTitel = h => opKaart(h)?.[0] || h.n;
 function intro() {
-  const h = UREN[R.i], d = DOEL[h.mini]; hud(); if (h.gerecht && !S.menu.includes(h.u)) { S.menu.push(h.u); bewaar(); }
+  const h = UREN[R.i], d = DOEL[h.mini], g = opKaart(h), titel = h.kop || uurTitel(h), door = g?.[2] ? `<p class="door">Door ${esc(g[2])}</p>` : ""; hud(); if (h.gerecht && !S.menu.includes(h.u)) { S.menu.push(h.u); bewaar(); }
   const knop = `<button class="knop rood" id="kom">${esc(h.b || "Ik durf!")}</button>`;
-  toon1(h.mini ? `<div class="minigame"><b role="heading" aria-level="2">${esc(h.kop || h.n)}</b></div><div class="doel"><img src="${icon(hoger(d), !S.bezit.includes(d))}" alt=""><span>${esc(h.t)}</span></div>${knop}` : `<h2>${esc(h.n)}</h2><p>${esc(h.t)}</p>${knop}`, h.mini ? "spel" : "entree");
+  toon1(h.mini ? `<div class="minigame ${titel.length > 15 ? "lang" : ""}"><b role="heading" aria-level="2">${esc(titel)}</b></div>${g ? `<div><p>${esc(g[1])}</p>${door}</div>` : ""}<div class="doel"><img src="${icon(hoger(d), !S.bezit.includes(d))}" alt=""><span>${esc(h.t)}</span></div>${knop}` : `<h2>${esc(titel)}</h2><div><p>${esc(g ? g[1] : h.t)}</p>${door}</div>${knop}`, h.mini ? "spel" : "entree");
   if (h.mini && R.i && !donker()) setTimeout(() => sfx("buit"), 350);
   K("kom", () => h.mini ? MINI[h.mini]() : vraag(kiesVraag()));
 }
@@ -806,7 +809,7 @@ function uitslag(o) {
   // tot je kiest, blijven bijzondere items bewaard voor als je de pagina sluit
   S.run = laatste ? null : { ...R, i: R.i + 1, extra: [...R.extra, ...l.filter(id => ITEM[id].q > 2)] }; if (R.p > S.best.p) S.best = { i: laatste ? UREN.length : R.i, p: R.p }; bewaar(); hud();
   const nu = level(ik()); if (nu > lv) setTimeout(() => { sfx("buit"); knal("BLING!"); }, 700);
-  toon1(`<p class="reactie">${esc(o.tekst || "")} <span class="plus">+${erbij + vol} BLING</span>${nu > lv ? sterTekst(nu, lv) : ""}</p>${l.length ? `<div class="tweebuit${l.length < 2 ? " solo" : ""}">${l.map(buitkaart).join("")}</div><p class="kiesnu" id="kiesnu">${l.length > 1 ? "Kies er één" : "Pak het!"}</p>` : ""}<button class="knop rood" id="door" ${l.length ? "hidden" : ""}>${laatste ? "Welterusten" : "Verder"}</button>`, "", 800);
+  toon1(`<p class="reactie">${esc(o.tekst || "")} <span class="plus">+${erbij + vol} BLING</span>${nu > lv ? sterTekst(nu, lv) : ""}</p>${l.length ? `<div class="tweebuit${l.length < 2 ? " solo" : ""}">${l.map(buitkaart).join("")}</div><p class="kiesnu" id="kiesnu">${l.length > 1 ? `<span class="sr">Kies er één</span>` : "Pak het!"}</p>` : ""}<button class="knop rood" id="door" ${l.length ? "hidden" : ""}>${laatste ? "Welterusten" : "Verder"}</button>`, "", 800);
   bindBuit(l); K("door", () => { kiest = false; bewaar(); if (laatste) einde(); else { R.i++; valNaar(); } });
 }
 
@@ -981,7 +984,7 @@ function tafel() {
   const nu = new Date().getHours(), idx = UREN.findIndex(h => +h.u.slice(0, 2) == nu); if (tu == null) tu = idx < 0 ? 0 : idx;
   const h = UREN[tu], sp = S.tafel, [soort, tekst] = TAFEL[h.u][tk % TAFEL[h.u].length]; if (wie >= sp.length) wie = 0;
   open("Aan tafel", `<p>Leg de telefoon midden op tafel. Wie de meeste BLING heeft, hoeft niet af te wassen.</p>
-    <div class="papier"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button class="knop" id="t-min" aria-label="Uur eerder">◀</button><h2>${h.u}<br><span class="klein">${esc(h.n)}</span></h2><button class="knop" id="t-plus" aria-label="Uur later">▶</button></div>
+    <div class="papier"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button class="knop" id="t-min" aria-label="Uur eerder">◀</button><h2>${h.u}<br><span class="klein">${esc(uurTitel(h))}</span></h2><button class="knop" id="t-plus" aria-label="Uur later">▶</button></div>
     ${sp.length < 2 ? `<p class="vraag">Wie zitten er aan tafel?</p><p>Vul hieronder minstens twee namen in.</p>` : soort == "doe" ? `<p class="punten">${esc(sp[wie].n)}</p><p class="vraag">${esc(tekst)}</p><div class="rij"><button class="knop rood" id="t-ok">Gelukt</button><button class="knop" id="t-nee">Mislukt</button></div>` : `<p>Tel tot drie, iedereen wijst tegelijk. Tik wie de meeste vingers kreeg.</p><p class="vraag">${esc(tekst)}</p><div class="rij">${sp.map((p, k) => `<button class="knop" data-wijs="${k}">${esc(p.n)}</button>`).join("")}</div>`}</div>
     <ol class="stand">${sp.map((p, k) => ({ ...p, k })).sort((a, b) => b.p - a.p).map((p, r) => `<li style="grid-template-columns:2em minmax(0,1fr) auto auto"><b>${r + 1}</b><b>${esc(p.n)}</b><em>${p.p}</em><button class="knop" data-weg="${p.k}" aria-label="${esc(p.n)} van tafel">×</button></li>`).join("")}</ol>
     <form class="invoer" id="tform"><label class="sr" for="tnaam">Naam aan tafel</label><input type="text" id="tnaam" maxlength="14" placeholder="Naam toevoegen" autocomplete="off"><button class="knop">Schuif aan</button></form><div class="chips">${PERSONEN.filter(q => !q.gast && !sp.some(z => z.n == q.n)).map(q => `<button class="knop" data-zit="${esc(q.n)}">+ ${esc(q.n)}</button>`).join("")}</div>${sp.some(p => p.p) ? `<button class="knop" id="t-nul">Alle punten op nul</button>` : ""}`);
@@ -995,10 +998,17 @@ function tafel() {
 }
 
 /* ---------- start ---------- */
+// Geheime link: zet ?opnieuw achter het adres om alles van het spel op dit apparaat te wissen. De rij in de Sheet haal je zelf weg.
+function wisAlles() {
+  open("Alles wissen?", `<div class="pauze"><p>Al je items, punten en je vechter verdwijnen van dit apparaat. Dit kun je niet terugdraaien.</p>${LIVE ? "<p>Sta je in de Google Sheet? Haal daar eerst je eigen rij weg. Anders komt alles terug als je dezelfde vechter kiest.</p>" : ""}<button class="knop rood" id="w-nee">Nee, bewaar alles</button><button class="knop twee" id="w-ja">Ja, wis alles</button></div>`);
+  const kaal = location.href.split(/[?#]/)[0], terug = () => { history.replaceState(null, "", kaal); sluit(); };
+  K("dicht", terug); K("w-nee", terug);
+  K("w-ja", () => { gewist = true; clearTimeout(wacht); try { localStorage.removeItem(SLEUTEL); localStorage.removeItem("niet-inkakken-1"); } catch { } location.replace(kaal); });
+}
 function vanLink() { const m = location.hash.match(/^#v-([a-z2-7-]+)$/i); if (!m) return; const r = voegToe(m[1]); if (r.fout) return; bericht = r.v && r.n ? `${esc(heet(r.v))} daagt je uit met ${aantalItems(r.v.bezit)} items!` : r.n ? "De Pronkkast is bijgewerkt." : ""; if (!R && vel.hidden) begin(); }
 addEventListener("resize", () => { if (Math.abs(innerWidth - W * schaal) > 1 || innerHeight > H * schaal + 1 || innerHeight < H * schaal * .55) maat(); else plaatsLogo(); });
 if (LIVE && !S.sleutel) S.sleutel = nieuweSleutel();
-tekenLogo(); begin(); maat(); vanLink(); addEventListener("hashchange", vanLink);
+tekenLogo(); begin(); maat(); vanLink(); addEventListener("hashchange", vanLink); if (/^\?opnieuw\b/.test(location.search)) wisAlles();
 new ResizeObserver(plaatsLogo).observe(paneel);
 if (LIVE) { meld = () => { clearTimeout(wacht); wacht = setTimeout(stuur, 2500); }; bewaar(); if (!laatst) haal(); setInterval(() => { if ($("#livebord") && !document.hidden && Date.now() - laatst > 20000) haal(); }, 5000); addEventListener("visibilitychange", () => { if (document.hidden) { if (!S.vast) return; const b = bericht1(); if (b.code + b.stand != gestuurd) navigator.sendBeacon?.(SCORE_URL, JSON.stringify(b)); } else if (!document.hidden) haal(); }); } requestAnimationFrame(teken);
 document.fonts?.load("20px Bangers").then(() => { tekenLogo(); kamers = []; voorraad.clear(); plaatsLogo(); }).catch(() => { });
