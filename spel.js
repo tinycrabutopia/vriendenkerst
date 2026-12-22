@@ -16,8 +16,6 @@ const bewaar = () => { if (gewist) return; try { localStorage.setItem(SLEUTEL, J
 // tot versie 3 was 01:00 het einde (toen opgeslagen als 16)
 if (!S.v) { S.v = 3; S.best.i = Math.min(15, S.best.i); S.vrienden.forEach(v => v.i = Math.min(15, v.i)); }
 if (!S.bling) S.bling = level({ bezit: S.bezit, p: S.best.p }); // hoeveel BLING-sterren je al hebt zien schitteren
-// vers = net gekozen en nog geen uur gespeeld: dan mag je nog wisselen
-if (S.vast && S.vers == null) S.vers = 1;
 bewaar();
 const uurNaam = i => i < 0 ? "09:59" : UREN[Math.min(i, UREN.length - 1)].u;
 const heet = v => PERSONEN[v.look.wie]?.n || v.naam || "Onbekend", echt = v => PERSONEN[v.look.wie]?.e || "";
@@ -74,7 +72,7 @@ async function stuur() {
   try { const a = await roep(b); if (a.ok) { gestuurd = merk; opBord(a.lijst); } else if (a.fout == "bezet") { S.id = Math.random() * 65535 | 0; bewaar(); } else if (a.fout == "onbekend") losgelaten(); else contact = "fout"; } catch { contact = "fout"; clearTimeout(wacht); wacht = setTimeout(stuur, 30000); } bezig = false; if (contact == "ok") meld();
 }
 // de rij is uit de Sheet gehaald: speel gerust door, maar je mag opnieuw kiezen
-function losgelaten() { S.vast = S.vers = 0; S.los = 1; S.sleutel = nieuweSleutel(); gestuurd = ""; bewaar(); }
+function losgelaten() { S.vast = 0; S.los = 1; S.sleutel = nieuweSleutel(); gestuurd = ""; bewaar(); }
 // voegt de bewaarde stand samen met wat hier staat: je raakt nooit items of punten kwijt
 function samen(o, inlog) {
   S.bezit = [...new Set([...S.bezit, ...(o.bezit || [])])].filter(id => ITEM[id]); S.menu = [...new Set([...S.menu, ...(o.menu || [])])]; if (o.best?.p > S.best.p) S.best = o.best;
@@ -85,9 +83,9 @@ async function haal() {
 }
 // zet een vechter op jouw naam; geeft "" terug als het lukt, en anders wat er misging
 async function zetVast(look, pin) {
-  for (let n = 0; n < 4; n++) { let a; try { a = await roep({ ...bericht1(look), actie: "kies", pin, wissel: S.vast && S.vers ? 1 : 0 }); } catch { return "lijn"; }
+  for (let n = 0; n < 4; n++) { let a; try { a = await roep({ ...bericht1(look), actie: "kies", pin }); } catch { return "lijn"; }
     if (a.fout == "bezet") { S.id = Math.random() * 65535 | 0; continue; } if (a.lijst && !a.ok) opBord(a.lijst); if (!a.ok) return a.fout || "lijn";
-    S.look = look; S.vast = 1; S.los = 0; S.vers = a.eigen ? 0 : 1; S.sleutel = a.sleutel; if (a.eigen) samen(JSON.parse(a.eigen), true); opBord(a.lijst); return ""; } return "lijn";
+    S.look = look; S.vast = 1; S.los = 0; S.sleutel = a.sleutel; if (a.eigen) samen(JSON.parse(a.eigen), true); opBord(a.lijst); return ""; } return "lijn";
 }
 const LIVETEKST = () => contact == "ok" ? "Live: iedereen ziet dezelfde stand." : contact == "fout" ? "Geen verbinding. Dit is de laatste stand die we hebben." : "Stand ophalen...";
 
@@ -502,7 +500,7 @@ function begin() {
   const profiel = gek ? `<div class="ik">
     <button id="b-kast" title="Kledingkast" aria-label="Kledingkast van ${esc(heet(ik()))}">${foto(S.look)}</button>
     ${verzameling()}
-    ${S.vast && !S.vers ? PROEF ? `<button class="knop twee proef" id="wissel">Wissel<small>test</small></button>` : "" : `<button class="knop twee" id="wissel">${S.los ? "Zet vast" : "Wissel"}</button>`}
+    ${S.vast ? PROEF ? `<button class="knop twee proef" id="wissel">Wissel<small>test</small></button>` : "" : `<button class="knop twee" id="wissel">Zet vast</button>`}
   </div>` : `<p class="vraag">Kerst met de vrienden. <span style="display:inline-block">Altijd gezellig.</span></p><p>Hoe lang hou jij het vol? Verzamel toffe merch en claim plek één!</p>`;
   const spelen = !gek ? `<button class="knop rood" id="wissel">Kies je vechter</button>`
     : hervat ? `<button class="knop rood" id="verder">Speel verder</button>`
@@ -540,7 +538,7 @@ const bezet = (k, naam = S.naam) => LIVE && S.vrienden.some(v => v.live && v.loo
 // op een liggende telefoon staan de kaarten links en de knoppen rechts
 const LIGGEND = matchMedia("(orientation:landscape) and (max-height:560px)");
 function kies(naKeuze = sluit) {
-  if (S.vast && !S.vers && !PROEF) return sluit();
+  if (S.vast && !PROEF) return sluit();
   const l = [...PERSONEN.keys(), ...(EIGEN_VECHTER || S.look.wie == ZELF ? [ZELF] : [])], naam = k => k == ZELF ? S.naam || "Iemand anders" : PERSONEN[k].n; let doel = Math.max(0, S.look.wie == null ? 4 : l.indexOf(S.look.wie)), pos = doel, sleep = null, weg = false;
   open("Kies je vechter", `<div class="kiezer"><div class="waaier" id="waaier" tabindex="0" role="group" aria-label="Kaarten. Blader met de pijltjestoetsen.">${l.map((k, n) => kaart({ look: k == ZELF ? { wie: ZELF, eigen: S.look.eigen } : { wie: k }, naam: naam(k) }, k == ZELF ? "Maak je eigen vechter" : bezet(k) ? "Al gekozen" : kaartTekst({ wie: k }), k != ZELF && bezet(k) ? "bezet" : "", `data-n="${n}" tabindex="-1"`)).join("")}</div><div class="blader"><p class="spreuk" id="spreuk"></p><button class="knop" id="links" aria-label="Vorige kaart">◀</button><button class="knop rood" id="neem" aria-live="polite"></button><button class="knop" id="rechts" aria-label="Volgende kaart">▶</button></div></div>`);
   vulKaarten(vel); const w = $("#waaier"), kn = [...w.children];
@@ -555,13 +553,13 @@ function kies(naKeuze = sluit) {
   w.onkeydown = e => { const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (d) { e.preventDefault(); naar(doel + d); } else if (e.key == "Enter") { e.preventDefault(); neem(); } };
   $("#links").onclick = () => naar(doel - 1); $("#rechts").onclick = () => naar(doel + 1); K("neem", neem); naar(doel); f(); w.focus({ preventScroll: true });
 }
-/* je vechter vastzetten: na je eerste gespeelde uur kun je niet meer wisselen */
+/* je vechter vastzetten: daarna kun je niet meer wisselen */
 function bevestig(k, naKeuze) {
   const al = bezet(k), look = { ...S.look, wie: k, eigen: [...S.look.eigen] }, naam = esc(heet({ look, naam: S.naam }));
-  open(al ? "Ben jij dit?" : "Dit word jij", `<form class="papier vastzet" id="vastform">${foto(look)}<p class="vraag">${al ? `${naam} is al gekozen` : naam}</p><p>${al ? "Ben jij dat? Vul je pincode in en speel hier verder." : LIVE ? "Hierna is deze vechter van jou. Wisselen kan nog tot je je eerste uur hebt gespeeld. Kies een pincode van 4 cijfers, maar niet die van je bankpas." : "Hierna is deze vechter van jou. Wisselen kan nog tot je je eerste uur hebt gespeeld."}</p>
+  open(al ? "Ben jij dit?" : "Dit word jij", `<form class="papier vastzet" id="vastform">${foto(look)}<p class="vraag">${al ? `${naam} is al gekozen` : naam}</p><p>${al ? "Ben jij dat? Vul je pincode in en speel hier verder." : LIVE ? "<b>Kies een nieuwe code van 4 cijfers,</b> maar niet die van je bankpas!" : "Hierna is deze vechter van jou."}</p>
     ${LIVE ? `<label class="sr" for="pin">Pincode van 4 cijfers</label><input type="text" id="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">` : ""}<p class="melding" role="status"></p><button class="knop rood" id="vastknop">${al ? "Dat ben ik" : "Dit ben ik"}</button><button type="button" class="knop twee" id="anders">Toch een ander</button></form>`);
   vulKaarten(vel); K("anders", () => kies(naKeuze)); const zeg = t => { const m = $("#vastform .melding"); if (m) m.textContent = t; };
-  $("#vastform").onsubmit = async e => { e.preventDefault(); const klaar = () => { bewaar(); sfx("buit"); naKeuze(); }; if (!LIVE) { S.look = look; S.vast = S.vers = 1; return klaar(); }
+  $("#vastform").onsubmit = async e => { e.preventDefault(); const klaar = () => { bewaar(); sfx("buit"); naKeuze(); }; if (!LIVE) { S.look = look; S.vast = 1; return klaar(); }
     const pin = $("#pin").value.trim(), knop = $("#vastknop"); if (!/^\d{4}$/.test(pin)) { zeg("Vul vier cijfers in."); return $("#pin").focus(); } if (knop.disabled) return; knop.disabled = true; zeg("Even controleren...");
     const fout = await zetVast(look, pin); if (!fout) { bericht = al ? "Welkom terug! Je spullen staan klaar." : ""; return knop.isConnected ? klaar() : bewaar(); } if (!knop.isConnected) return; knop.disabled = false;
     if (fout == "pin" && !al) { bevestig(k, naKeuze); return zeg("Net gekozen door iemand anders."); }
@@ -801,7 +799,7 @@ function bindBuit(l) {
 function uitslag(o) {
   if (!R) return; const h = UREN[R.i], laatste = R.i == UREN.length - 1;
   const erbij = Math.round(o.basis + (o.snel || 0)) + (laatste ? 250 : 0), goed = erbij >= 150;
-  const lv = level(ik()); S.vers = 0; R.p += erbij; if (goed) R.hoog++;
+  const lv = level(ik()); R.p += erbij; if (goed) R.hoog++;
   mood = "blij"; sfx("goed"); knal(wissel(erbij >= 200 ? ["KABOEM!", "HATSEE!", "WAUW!"] : ["BAM!", "LEKKER!", "KNAL!", "HOPPA!"])[0]); sneeuwpluim(0, figY - 100, (goed ? 30 : 18) + R.i * 2, R.i > 9 ? FEEST : undefined);
   if (laatste) { S.rondes++; if (geef("doorzet")) S.look.hoofd = "doorzet"; } const l = aanbod(o, goed, h.k || h.u);
   // echt alles binnen, ook in goud? Dan is er altijd nog BLING
