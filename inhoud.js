@@ -10,7 +10,7 @@
 // Het webadres van het Google-script achter de Sheet (eindigt op /exec). Leeg = alleen de lokale stand.
 const SCORE_URL = "https://script.google.com/macros/s/AKfycbx3gAzEnu0OJ6HTaTRbK-NCcuTi1icK9u3AwUADNRur5WSEcVAUpQrkYgBlTCn4O7l0/exec";
 
-/* De negen vechters. n = strijdnaam, e = echte naam (mag leeg), u = uiterlijk als rij nummers:
+/* De vechters. n = strijdnaam, e = echte naam (mag leeg), u = uiterlijk als rij nummers:
    versie, huid, haar, haarkleur, gezicht, outfit, hoofd, attribuut, decor, spreuk (de lijsten staan bovenin figuren.js, tellen vanaf 0).
    De volgorde niet veranderen, die zit in de uitdaagcodes. Nieuwe mensen achteraan toevoegen (maximaal 14). */
 const PERSONEN = [
@@ -22,45 +22,55 @@ const PERSONEN = [
   { n: "Meierood!#@", e: "Merel", u: [1, 2, 0, 5, 1, 5, 0, 2, 3, 2] },
   { n: "Obier-Wan", e: "Jeroen", u: [0, 0, 4, 5, 5, 4, 5, 2, 4, 7] },
   { n: "Ĵesus", e: "Jesse", u: [0, 0, 1, 0, 4, 6, 7, 3, 0, 0] },
-  { n: "Charlotte", e: "", u: [1, 1, 0, 0, 0, 4, 8, 7, 2, 5] }
+  { n: "Charlotte", e: "", u: [1, 1, 0, 0, 0, 4, 8, 7, 2, 5] },
+  // gast: is er niet bij, dus wel te kiezen maar niet te zien op het dak en op het feest. s = eigen spreuk
+  { n: "Tom Sjalom", e: "gastaccount", u: [0, 1, 0, 0, 5, 3, 0, 5, 3, 7], gast: 1, s: "Ik ben er niet bij." }
 ];
+// true = er staat ook een kaart "Maak je eigen vechter" tussen
+const EIGEN_VECHTER = false;
 
-// gerecht: [naam op de menukaart, omschrijving]
+// gerecht: [naam op de menukaart, omschrijving, wie het maakt (mag weg)]. Tweede gerecht in hetzelfde uur: gerecht2
 // t: één kort zinnetje. mini: een minigame in plaats van een vraag (oven, snij, tap, stapel, heat, bed, licht, dans, sneeuw), met uitleg in t
-// b: tekst op de knop (anders "Kom maar op")
+// kop: kortere naam voor de rode balk boven een minigame, hooguit 15 tekens (anders n)
+// b: tekst op de knop (anders "Ik durf!")
 // k: alleen voor het laatste uur, omdat 10:00 twee keer voorkomt
 const UREN = [
   { u: "10:00", n: "Koffie", t: "Niemand praat nog.",
-    gerecht: ["Verse koffie", "Voor wie nog niet praat"] },
-  { u: "11:00", n: "Nog een bakkie", t: "De boom staat scheef." },
-  { u: "12:00", n: "De kip gaat in de oven", t: "Haal hem eruit als hij goudbruin is.", mini: "oven" },
+    gerecht: ["Het eerste bakkie", "Geen ontbijt. Volgieten die handel", "Obier-Wan"] },
+  { u: "11:00", n: "Nog een bakkie", t: "De boom staat scheef.",
+    gerecht: ["Nog een bakkie", "Dat wordt voor Menno dan de eerste", "Obier-Wan"] },
+  { u: "12:00", n: "De kip gaat in de oven", kop: "Kip in de oven", t: "Haal hem eruit als hij goudbruin is.", mini: "oven" },
   { u: "13:00", n: "Groente snijden", t: "Veeg door de groente, niet door de vingers.", mini: "snij" },
-  { u: "14:00", n: "Het biertje gaat open", t: "Houd vast en laat los bij de streep.", mini: "tap",
-    gerecht: ["Het eerste biertje", "Klokslag twee uur, geen minuut later"] },
-  { u: "15:00", n: "Borrelhap en foute muziek", t: "Iemand heeft Mariah opgezet." },
+  { u: "14:00", n: "Het biertje gaat open", kop: "Biertje open!", t: "Houd vast en laat los bij de streep.", mini: "tap",
+    gerecht: ["Het eerste biertje", "Het gaat beginnen! (0.0 is gedoogd)", "sowieso Ĵesus"] },
+  { u: "15:00", n: "Borrelhap en foute muziek", t: "Iemand heeft Mariah opgezet.",
+    gerecht: ["Borrelhapje", "Van de afwezige chef. Als hij komt...", "Tom Sjalom"] },
   { u: "16:00", n: "Tafel dekken", t: "Stapel de borden recht op elkaar. Drie keer mis is klaar.", mini: "stapel" },
   { u: "17:00", n: "Het voorgerecht", t: "De maker had een dubbele afspraak.",
-    gerecht: ["Voorgerecht van de afwezige chef", "Gemaakt met liefde, bezorgd met smoes"] },
+    gerecht: ["Gazpacho of Soepje", "Invallende helden voor de afwezige chef", "Woeschloe en Michelle"] },
   { u: "18:00", n: "Het hoofdgerecht", t: "Zes uur oven, zes minuten eten.",
-    gerecht: ["De kip uit de oven", "Sinds 12:00 onderweg naar jouw bord"] },
-  { u: "19:00", n: "De heat challenge", t: "Tik zo snel als je kunt op de melk.", mini: "heat",
-    gerecht: ["De heat challenge", "Eigen keuze, eigen grens, eigen glas melk"] },
+    gerecht: ["Ho Ho Parelhoentje!", "Kip, maar dan chiq!", "Joekoepoekoe en Obier-Wan"],
+    gerecht2: ["Puffy Sandwich", "Voor de kids", "Meierood!#@, Charlotte en de kids"] },
+  { u: "19:00", n: "De heat challenge", kop: "Heat challenge", t: "Tik zo snel als je kunt op de melk.", mini: "heat",
+    gerecht: ["Sneeuwpop Toetje", "Lekkere zachte en harde witte ballen!", "Lélé en de kinderen"],
+    gerecht2: ["Heat Challenge!", "Gemaakt van echte lava!", "Spice Vader"] },
   { u: "20:00", n: "Nazitten", t: "De broeksknoop mag open.",
-    gerecht: ["Nazitten", "Alles wat nog op tafel staat"] },
-  { u: "21:00", n: "Kinderen naar bed", t: "Tik elk kind terug onder de dekens.", mini: "bed" },
+    gerecht: ["Nazitten", "Kinderen achter de tv, kunnen wij ouwehoeren", "iedereen"] },
+  { u: "21:00", n: "Kinderen naar bed", kop: "Kids naar bed", t: "Tik elk kind terug onder de dekens.", mini: "bed",
+    gerecht: ["Kindjesbedtijd", "Officiële tijd. Uitloop mag"] },
   { u: "22:00", n: "Het wordt wel echt al laat", b: "Nog eentje dan", t: "De eersten staan op tafel." },
   { u: "23:00", n: "Afscheid nemen in de gang", b: "Even dag zeggen", t: "Iedereen gaat weer zitten." },
   { u: "00:00", n: "Middernacht", b: "Hè, wat?", t: "Niemand weet nog waarom." },
-  { u: "01:00", n: "De stroom valt uit", b: "Tast in het donker", t: "Zoek de schakelaar op de tast.", mini: "licht" },
+  { u: "01:00", n: "De stroom valt uit", kop: "Stroom uit!", b: "Tast in het donker", t: "Zoek de schakelaar op de tast.", mini: "licht" },
   { u: "02:00", n: "Polonaise!", b: "Haak aan", t: "Handen op de schouders." },
   { u: "03:00", n: "De dansvloer", b: "Dansen", t: "Tik de pijl die je ziet.", mini: "dans" },
   { u: "04:00", n: "Nachthonger", b: "Eten", t: "De koelkast is nog open.",
-    gerecht: ["Koude kip", "Staand, bij het licht van de koelkast"] },
+    gerecht: ["Parelhoen Restjes", "Rammen wat er nog over is (maar zal wel op zijn)"] },
   { u: "05:00", n: "Karaoke", b: "Zingen", t: "De buren zijn toch al wakker." },
   { u: "06:00", n: "De vogels fluiten", b: "Gordijn dicht", t: "Niet naar buiten kijken." },
   { u: "07:00", n: "Sneeuwballen!", b: "Gooien", t: "Gooi je vrienden raak, maar niet de kat.", mini: "sneeuw" },
   { u: "08:00", n: "Ontbijt", b: "Schuif aan", t: "Of is dit nog het toetje?",
-    gerecht: ["Ontbijt voor doorzetters", "Eieren, koffie en spijt"] },
+    gerecht: ["Ontbijt met een Kater", "Koffie, croissantje, krantje en een nieuw biertje"] },
   { u: "09:00", n: "Opruimen", b: "Vooruit dan", t: "Of doen alsof." },
   { u: "10:00", k: "slot", n: "Naar bed", b: "Tanden poetsen", t: "Het is mooi geweest." }
 ];

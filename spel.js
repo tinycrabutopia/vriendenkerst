@@ -20,6 +20,7 @@ if (S.vast && S.vers == null) S.vers = 1;
 bewaar();
 const uurNaam = i => i < 0 ? "09:59" : UREN[Math.min(i, UREN.length - 1)].u;
 const heet = v => PERSONEN[v.look.wie]?.n || v.naam || "Onbekend", echt = v => PERSONEN[v.look.wie]?.e || "";
+const VASTE = [...PERSONEN.keys()].filter(k => !PERSONEN[k].gast); // wie er echt bij is, dus zonder de gast
 const ik = () => ({ id: S.id, naam: S.naam, look: S.look, i: S.best.i, p: S.best.p, bezit: S.bezit, ik: 1 });
 const LVK = ["", "#b9c4d4", "#d98b4a", "#5cc8f0", "#ffd000", "#ff7a00", "#ef5fa7"]; // randkleur per level
 
@@ -65,7 +66,7 @@ async function roep(body) { const stop = new AbortController(), t = setTimeout((
 // zet de lijst van het script op het bord; wie uit de Sheet is gehaald, verdwijnt ook hier
 function opBord(lijst) {
   const oud = JSON.stringify(S.vrienden), l = lijst.map(leesCode).filter(v => v && v.id != S.id); S.vrienden = [...S.vrienden.filter(v => !v.live && !l.some(x => x.id == v.id)), ...l.map(v => ({ ...v, live: 1 }))].slice(-60);
-  if (l.length && S.look.wie != null) geef("kabouter"); bewaar(); contact = "ok"; if (!$("#livebord")) return; if (oud == JSON.stringify(S.vrienden)) $("#livebord").textContent = LIVETEKST(); else ververs();
+  if (l.length && S.look.wie != null) geef("kabouter"); bewaar(); contact = "ok"; if ($("#menukaart") && oud != JSON.stringify(S.vrienden)) vulMakers(); if (!$("#livebord")) return; if (oud == JSON.stringify(S.vrienden)) $("#livebord").textContent = LIVETEKST(); else ververs();
 }
 async function stuur() {
   if (!LIVE || bezig || kiest || !S.vast) return; const b = bericht1(), merk = b.code + b.stand; if (merk == gestuurd) return; bezig = true;
@@ -89,42 +90,94 @@ async function zetVast(look, pin) {
 }
 const LIVETEKST = () => contact == "ok" ? "Live: iedereen ziet dezelfde stand." : contact == "fout" ? "Geen verbinding. Dit is de laatste stand die we hebben." : "Stand ophalen...";
 
-/* ---------- geluid: klein deuntje in vast tempo, elk uur komt er meer band bij ---------- */
-let ac, uit, noot = 0, volgende = 0;
-const HZ = { C: 261.6, D: 293.7, E: 329.6, F: 349.2, G: 392, A: 440, B: 493.9, c: 523.3, g: 196 };
-// Jingle Bells (1857, rechtenvrij)
-const LIED = "E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 E1 D1 D1 E1 D2 G2 E1 E1 E2 E1 E1 E2 E1 G1 C1.5 D.5 E4 F1 F1 F1.5 F.5 F1 E1 E1 E.5 E.5 G1 G1 F1 D1 C4".split(" ").map(x => [HZ[x[0]], +x.slice(1)]);
-const BAS = [130.8, 130.8, 130.8, 130.8, 174.6, 130.8, 146.8, 196];
-let tel = 0;
+/* ---------- geluid: Kerstswing, voor elk deel van de dag een eigen loop (zie muziek/LEESMIJ.md) ---------- */
+let ac, uit;
 function toon(f, t, d, v = .08, type = "square", naar) { const o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); if (naar) o.frequency.exponentialRampToValueAtTime(naar, t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0008, t + d); o.connect(g).connect(uit); o.start(t); o.stop(t + d); }
-const TIK = .25; let slagT = 0, slagN = 0, slag0 = 0, ruis;
-function tsj(t, d, v, hoog) { const o = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); o.buffer = ruis; f.type = "highpass"; f.frequency.value = hoog; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0006, t + d); o.connect(f).connect(g).connect(uit); o.start(t, Math.random() * .5, d); }
-// hoe vol de band is: 0 bij de koffie, 24 vlak voor bedtijd
-// valt de stroom uit, dan valt de band ook stil
-const bandNu = () => R && !ligt && !donker() ? R.i : 0;
-function slagwerk(t, n) {
-  const u = bandNu(), a = BAS[Math.floor(n / 4) % 8] * 2;
-  if (u > 2) tsj(t, .05, n % 2 ? .012 : .022, 7500);                                              // belletjes
-  if (u > 5 && n % 4 == 0 || u > 16 && n % 4 == 2) toon(150, t, .16, .16, "sine", 45);             // grote trom
-  if (u > 8 && n % 4 == 2) tsj(t, .13, .045, 1800);                                               // klap
-  if (u > 11 && n % 2) for (const k of [1, 1.26, 1.5]) toon(a * k * TOON(), t, .1, .012, "sawtooth"); // blazers
-  if (u > 16) toon(a * [2, 2.52, 3, 4][n % 4] * TOON(), t, .12, .014, "square");                  // loopje
+// Alles loopt op 120 tellen per minuut, in maten van vier. slag0 = de eerste tel, op de klok van het geluid.
+const TEL = .5, MAAT = 4 * TEL, TITEL = "00-titel", SLOT = "08-welterusten", STORING = "09-stroomstoring", MUZIEKVOL = .14;
+const BAND = [[0, "01-koffie"], [4, "02-borrel"], [8, "03-kerstswing"], [12, "04-kerstdisco"], [16, "05-polonaise"], [20, "06-vroege-vogels"], [22, "07-ontbijt"]];
+const bandVan = i => BAND.findLast(([u]) => i >= u)[1], lengteVan = naam => naam == TITEL || naam == STORING ? 16 : naam == SLOT ? 5 : 32;
+// band = wat er nu speelt, dim = het volume van de muziek apart, klanken = wat er geladen is
+let slag0 = 0, dim, stroomUit = false, spanning = null, band = null; const klanken = {}, bronnen = new Set();
+const maatNu = t => ac?.state == "running" && S.geluid ? (ac.currentTime - slag0) / TEL : t / 500;
+// De muziek komt binnen als script, want een los geopend bestand (file://) mag geen fetch doen.
+function klank(naam) {
+  const k = klanken[naam]; if (k && !(k.fout && performance.now() - k.fout > 30000)) return k.buf ? k : null;
+  const n = klanken[naam] = {}, s = document.createElement("script"); s.src = `muziek/klein/${naam}.js`;
+  s.onload = () => s.remove(); s.onerror = () => { s.remove(); n.fout = performance.now(); }; document.head.append(s); return null;
 }
-// na middernacht gaat het lied elke paar uur een halve toon omhoog
-const TOON = () => 2 ** (klem(Math.floor((bandNu() - 11) / 3), 0, 4) / 12);
-const maatNu = t => ac?.state == "running" && S.geluid ? (ac.currentTime - slag0) / (TIK * 2) : t / 500;
+window.muziekBinnen = (naam, data) => { // de muziekbestanden roepen dit aan
+  const n = klanken[naam]; if (!n || !ac) return; const mis = () => { n.fout = performance.now(); };
+  // In het bestand staat 0,2 seconde aanloop voor de eerste tel. Sommige browsers laten ook de stilte van het comprimeren (2112 samples) staan.
+  const klaar = buf => { n.van = Math.round((.2 + (buf.duration > lengteVan(naam) + .54 ? 2112 / 44100 : 0)) * buf.sampleRate) / buf.sampleRate; n.buf = buf; muziek(); };
+  try { ac.decodeAudioData(Uint8Array.from(atob(data), c => c.charCodeAt(0)).buffer, klaar, mis)?.catch?.(() => {}); } catch { mis(); }
+};
+const kromme = op => Float32Array.from({ length: 33 }, (_, k) => Math.sin((op ? k : 32 - k) / 64 * Math.PI));
+function maakBron(naam, k) {
+  const bron = ac.createBufferSource(); bron.buffer = k.buf;
+  if (naam != SLOT) { bron.loop = true; bron.loopStart = k.van; bron.loopEnd = k.van + lengteVan(naam); }
+  return bron;
+}
+// Tijdens de stroomstoring speelt de spanningsmuziek buiten de gedempte disco om.
+function stroomstoring(uitval, nu) {
+  if (uitval != stroomUit) {
+    stroomUit = uitval;
+    dim.gain.setTargetAtTime(uitval ? 0 : MUZIEKVOL, nu, .015);
+  }
+  if (uitval && !spanning) {
+    const k = klank(STORING); if (!k) return; // muziekBinnen probeert opnieuw zodra het stuk klaar is
+    const bron = maakBron(STORING, k), volume = ac.createGain();
+    volume.gain.setValueAtTime(0, nu);
+    volume.gain.setTargetAtTime(MUZIEKVOL, nu, .015);
+    bron.connect(volume).connect(uit);
+    bron.onended = () => volume.disconnect();
+    bron.start(nu, k.van);
+    spanning = { bron, volume };
+  } else if (!uitval && spanning) {
+    const { bron, volume } = spanning;
+    volume.gain.setTargetAtTime(0, nu, .012);
+    bron.stop(nu + .07);
+    spanning = null;
+  }
+}
+// speel vanaf tijd t, op deze plek in de loop, en kom in de `over` seconden ervoor op
+function speelBand(naam, k, t, plek, over) {
+  const bron = maakBron(naam, k), g = ac.createGain(), weg = ac.createGain(), l = lengteVan(naam);
+  g.gain.setValueCurveAtTime(kromme(true), t - over, over); bron.connect(g).connect(weg).connect(dim); bron.start(t - over, k.van + plek % l - over);
+  band = { naam, ronde: R, bron, g, weg, t }; const b = band; bronnen.add(b); bron.onended = () => { bronnen.delete(b); weg.disconnect(); };
+}
+const stopBand = duur => bronnen.forEach(b => { if (b.uit) return; b.uit = true; const nu = ac.currentTime; b.weg.gain.setValueAtTime(1, nu); b.weg.gain.linearRampToValueAtTime(0, nu + duur); b.bron.stop(nu + duur); });
+// Kijkt steeds wat er hoort te spelen. Wat al goed loopt, blijft lopen.
+function muziek() {
+  if (!ac || !S.geluid || document.hidden) return; if (opening) return void klank(TITEL); // alvast laden, spelen begint bij de knop
+  const nu = ac.currentTime, loopt = ac.state == "running", wil = !R ? TITEL : ligt ? SLOT : bandVan(R.i), uitval = !ligt && donker();
+  stroomstoring(uitval, nu);
+  if (band?.naam != wil || band.ronde != R) {
+    const k = klank(wil), vorige = band;
+    if (!k) { if (klanken[wil].fout && (!R || ligt)) stopBand(.4); return; }
+    if (loopt && R && !ligt && vorige?.ronde == R && !vorige.uit) { // volgend tijdvak: wissel op de maat, op dezelfde plek in het lied
+      const t = slag0 + Math.ceil((Math.max(nu, vorige.t) + .2 - slag0) / MAAT) * MAAT;
+      speelBand(wil, k, t, t - slag0, .15); vorige.g.gain.setValueCurveAtTime(kromme(false), t - .15, .15); vorige.bron.stop(t + .02);
+    } else if (wil == SLOT) { // eerst de beloningsklank, dan op de tel de laatste buiging
+      stopBand(.4); speelBand(wil, k, slag0 + Math.ceil((nu + .45 - slag0) / TEL) * TEL, 0, .01);
+    } else { stopBand(loopt ? .2 : .02); slag0 = nu + .06; speelBand(wil, k, slag0, 0, .01); }
+  }
+  // Laad de storing alvast om middernacht of vóór hervatten in het donker.
+  const straks = wil == TITEL ? bandVan(S.run?.i || 0) : wil == SLOT ? BAND[0][1] : BAND[BAND.findIndex(b => b[1] == wil) + 1]?.[1] || SLOT;
+  const nodig = uitval || (R ? R.i == 14 : S.run?.i == 15);
+  if (nodig) klank(STORING);
+  klank(straks); for (const n in klanken) if (![TITEL, wil, straks].includes(n) && !(nodig && n == STORING)) delete klanken[n];
+}
 function startGeluid() {
-  if (ac || !S.geluid) { ac && S.geluid && ac.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return;
-  try { ac = new A(); } catch { return; } uit = ac.createGain(); uit.gain.value = .55; uit.connect(ac.destination); slag0 = slagT = volgende = ac.currentTime + .2;
-  ruis = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const w = ruis.getChannelData(0); for (let i = 0; i < w.length; i++) w[i] = Math.random() * 2 - 1;
-  setInterval(() => { const nu = ac.currentTime; if (ac.state != "running" || document.hidden) return;
-    // na een pauze schuift alles samen op, zodat de maat klopt
-    const d = nu + .05 - Math.min(volgende, slagT); if (d > .05) { volgende += d; slagT += d; slag0 += d; }
-    while (slagT < nu + .3) { slagwerk(slagT, slagN++); slagT += TIK; }
-    while (volgende < nu + .3) { const [f, n] = LIED[noot], k = TOON();
-      toon(f * 2 * k, volgende, TIK * n * .9, .028); toon(f * k, volgende, TIK * n * .7, .03, "triangle"); if (Math.floor(tel / 2) != Math.floor((tel + n) / 2)) toon(BAS[Math.floor(tel / 4) % 8] * k, volgende, TIK * 1.4, .09, "triangle"); tel += n; volgende += TIK * n; noot = (noot + 1) % LIED.length; } }, 90);
+  if (!S.geluid || document.hidden) return;
+  if (!ac) {
+    const A = window.AudioContext || window.webkitAudioContext; if (!A) return; try { ac = new A(); } catch { return; }
+    uit = ac.createGain(); uit.gain.value = .55; uit.connect(ac.destination); dim = ac.createGain(); dim.gain.value = MUZIEKVOL; dim.connect(uit); slag0 = ac.currentTime; setInterval(muziek, 90);
+  }
+  muziek(); if (ac.state != "running") ac.resume().catch(() => {});
 }
 const fx = {
+  stroom: t => { toon(950, t, .034, .04, "square", 210); toon(235, t + .025, .56, .09, "triangle", 35); },
   klik: t => toon(660, t, .06, .06), goed: t => [523, 659, 784, 1047].forEach((f, i) => toon(f, t + i * .07, .16, .08)), fout: t => { toon(220, t, .25, .1, "sawtooth", 110); toon(165, t + .16, .4, .1, "sawtooth", 70); },
   val: t => toon(900, t, .7, .05, "square", 140), plof: t => toon(120, t, .16, .2, "triangle", 45), buit: t => [784, 988, 1175, 1568, 1976].forEach((f, i) => toon(f, t + i * .06, .22, .06)), tik: t => toon(1200, t, .03, .035), slok: t => toon(300, t, .09, .1, "triangle", 620),
   slaap: t => [392, 330, 262, 196].forEach((f, i) => toon(f, t + i * .28, .5, .08, "triangle"))
@@ -132,7 +185,8 @@ const fx = {
 const sfx = n => { if (ac && S.geluid && ac.state == "running") fx[n](ac.currentTime); };
 function geluidsknop() { const b = $("#geluid"); b.classList.toggle("stil", !S.geluid); b.setAttribute("aria-pressed", S.geluid); }
 $("#geluid").onclick = () => { S.geluid = !S.geluid; bewaar(); geluidsknop(); if (S.geluid) startGeluid(); else ac?.suspend(); };
-geluidsknop(); addEventListener("pointerdown", startGeluid); addEventListener("keydown", startGeluid);
+geluidsknop(); for (const e of ["pointerdown", "pointerup", "click", "keydown"]) addEventListener(e, startGeluid); // op een telefoon telt pas het loslaten als tik
+document.addEventListener("visibilitychange", () => { if (document.hidden) ac?.suspend().catch(() => {}); else if (ac) startGeluid(); });
 
 /* ---------- wereld: x 0 is het midden van het huis, y loopt naar beneden ---------- */
 const cv = $("#world"), g = cv.getContext("2d"), P = pen(g, 1), logo = $("#logo"), kastje = $("#kastje");
@@ -155,8 +209,10 @@ const lichtAan = () => !!R && (R.i > 15 || !!R.licht), donker = () => R?.i == 15
 const kamer = i => { const aan = i == 15 && lichtAan(); for (const k in kamers) if (Math.abs(k - i) > 3) delete kamers[k]; if (kamers[i] && kamers[i].aan != aan) delete kamers[i]; return kamers[i] || (kamers[i] = Object.assign(bouwKamer(i, hw, K1, aan), { aan })); };
 const vloerY = i => i * RH + VOET;
 // waar je voeten op het scherm staan: de kamer hangt strak onder de balk, en schuift alleen omhoog als het paneel hoger is
-const ankerY = () => { const y = paneel.getBoundingClientRect().top / schaal - (R ? 20 : 22); return R ? klem(y, 140, Math.min(H - 14, BALK / schaal + VOET)) : y; };
+const ankerY = () => { if (schuif) return schuif.voet; const y = paneel.getBoundingClientRect().top / schaal - (R ? 20 : 22); return R ? klem(y, 140, Math.min(H - 14, BALK / schaal + VOET)) : y; };
 let camBegin = 0, dakMaat = 1;
+// Het openingsscherm: alleen de titel en een knop. Na de tik begint de muziek en schuift het dak met iedereen erop van onderaf in beeld.
+let opening = true, schuif = null, opDak = 0; // opDak = hoe hoog degenen op het dak zijn
 // zolang je nog niemand hebt gekozen, staan alle vechters samen op het dak. Van voor naar achter: hoeveel er in elke rij staan
 const RIJEN = [[5, 4], [4, 3, 2]], STAP = 196, TREDE = 150; // afstand naast en achter elkaar
 const PLEK = [0, 3, 5, 1, 4, 6, 2, 8, 7]; // wie waar staat, zo gekozen dat kleuren en hoeden afwisselen
@@ -168,7 +224,7 @@ function zetDak() {
   if (figDoel == DAK) figY = figDoel = top; DAK = top; nok = n; nokX = x; dak = bouwDak(hw, K1, DAK, nok, nokX);
 }
 function tekenGroep(y, k, t) {
-  const f = Math.floor(t / 380) % 2; let n = PERSONEN.length;
+  const f = Math.floor(t / 380) % 2; let n = VASTE.length;
   for (let r = groep.length - 1; r >= 0; r--) {
     const m = groep[r], Y = y - r * TREDE * k, b = ((m - 1) * STAP / 2 + 120) * k; n -= m;
     // de achterste rijen staan op een hoop sneeuw
@@ -216,18 +272,23 @@ let popMaat = 0; // de getoonde grootte loopt soepel naar de gewenste
 function plaatsLogo() {
   if (!schaal || !vel.hidden || R) return;
   const voet = ankerY() * schaal, verhouding = logoDoek.height / logoDoek.width;
-  const alle = S.look.wie == null, naast = voet < 215 && innerWidth >= 520;
-  // Zet het logo onder de drie knoppen als het er niet tussen past.
-  const vrij = 2 * kastje.getBoundingClientRect().left - innerWidth - 24;
+  if (opening) { // titel en knop samen in het midden
+    const knop = paneel.offsetHeight, tussen = Math.min(56, innerHeight * .06), naastGeluid = 2 * $("#geluid").getBoundingClientRect().left - innerWidth - 24;
+    const b = Math.min(800, innerWidth < 520 ? innerWidth - 18 : naastGeluid, (innerHeight - knop - tussen - 24) / verhouding), rest = innerHeight - b * verhouding - tussen - knop;
+    logo.style.left = "50%"; logo.style.width = b + "px"; logo.style.top = rest * .46 + "px"; paneel.style.setProperty("--op", rest * .54 + "px"); return;
+  }
+  const alle = S.look.wie == null, knopX = kastje.getBoundingClientRect().left, naast = voet < 215 && innerWidth >= 520;
+  // Zet het logo onder de knoppen als het er niet tussen past.
+  const vrij = 2 * knopX - innerWidth - 24;
   const eronder = !naast && vrij < Math.min(800, (voet - 16) * .41 / verhouding);
   const boven = eronder ? 64 : 8;
   const maxBreedte = naast ? innerWidth * .38 : Math.min(800, eronder ? innerWidth - 18 : vrij);
   const ruimte = Math.max(0, voet - boven - 8);
   const voorTitel = naast ? 0 : Math.min(maxBreedte * verhouding, ruimte * .41);
   // naast de titel is er minder plek: dan staat de groep tussen de titel en de knoppen
-  const links = naast ? innerWidth * .4 : 0, rechts = naast ? kastje.getBoundingClientRect().left - 8 : innerWidth, past = m => Math.min(KF * 1.5, (ruimte - voorTitel) / ((m.hoog + 8) * schaal), alle ? (rechts - links - 8) / ((m.links + m.rechts) * schaal) : (innerWidth / 2 - 8) / (Math.max(m.links, m.rechts) * schaal));
+  const links = naast ? innerWidth * .4 : 0, rechts = naast ? knopX - 8 : innerWidth, past = m => Math.min(KF * 1.5, (ruimte - voorTitel) / ((m.hoog + 8) * schaal), alle ? (rechts - links - 8) / ((m.links + m.rechts) * schaal) : (innerWidth / 2 - 8) / (Math.max(m.links, m.rechts) * schaal));
   if (alle) groep = RIJEN.reduce((a, b) => past(groepMaat(b)) > past(groepMaat(a)) ? b : a);
-  const fm = alle ? groepMaat(groep) : figuurMaat(S.look), hoogte = fm.hoog + 8; dakMaat = past(fm); groepX = ((links + rechts - innerWidth) / 2 / schaal) - (fm.rechts - fm.links) / 2 * dakMaat; zetDak();
+  const fm = alle ? groepMaat(groep) : figuurMaat(S.look), hoogte = fm.hoog + 8; dakMaat = past(fm); opDak = hoogte * dakMaat; groepX = ((links + rechts - innerWidth) / 2 / schaal) - (fm.rechts - fm.links) / 2 * dakMaat; zetDak();
   const onder = naast ? voet : voet - hoogte * dakMaat * schaal;
   const breedte = Math.max(0, Math.min(maxBreedte, (onder - boven - 8) / verhouding));
   logo.style.left = naast ? "20%" : "50%";
@@ -256,7 +317,7 @@ function zzz(x, y, t) { for (let i = 0; i < 3; i++) { const q = (t / 2400 + i / 
 function label(t, x, y) { g.font = "17px Bangers,Impact,sans-serif"; const w = g.measureText(t).width + 14, X = klem(x, -hw + w / 2 + 3, hw - w / 2 - 3); P.b(X - w / 2, y - 12, w, 23, 4, "#ffd000", 2.5); P.t(t, X, y + 1, 17, INK); }
 function slaper(v, x, y, k, t) { const l = 345 * k; g.fillStyle = "#0003"; g.beginPath(); g.ellipse(x, y, l * .55, 9, 0, 0, 7); g.fill(); pop({ ...v.look, maatje: null }, x + l / 2, y - 62 * k, k, 0, "slaap", -Math.PI / 2); if (v.look.maatje) P.gr(x + l * .34, y + 5, k * .95, () => ITEM[v.look.maatje].d(P, 0)); /* je buddy ligt niet mee, maar waakt bij je voeten */ zzz(x - l * .3, y - 130 * k, t); label(heet(v), x, y + 2); }
 // de andere vechters zijn ook op het feest
-function gasten(i) { const l = PERSONEN.map((_, k) => k).filter(k => k != S.look.wie && !S.vrienden.some(v => v.look.wie == k && v.i <= i)), n = l.length; if (!n) return []; if (i == 15) return (hw > 250 ? [-.76, -.36, .38, .78] : [-.67, .67]).slice(0, n).map((x, k) => [l[(k + (R?.r || 0) * 2) % n], x]); const a = l[i * 2 % n], b = l[(i * 2 + 1) % n]; return hw > 250 && a != b ? [[a, -.36], [b, .4]] : [[a, .67]]; }
+function gasten(i) { const l = VASTE.filter(k => k != S.look.wie && !S.vrienden.some(v => v.look.wie == k && v.i <= i)), n = l.length; if (!n) return []; if (i == 15) return (hw > 250 ? [-.76, -.36, .38, .78] : [-.67, .67]).slice(0, n).map((x, k) => [l[(k + (R?.r || 0) * 2) % n], x]); const a = l[i * 2 % n], b = l[(i * 2 + 1) % n]; return hw > 250 && a != b ? [[a, -.36], [b, .4]] : [[a, .67]]; }
 const PARA = "M-86 0C-86 -66 86 -66 86 0Q72 -13 57 0Q43 -13 29 0Q14 -13 0 0Q-14 -13 -29 0Q-43 -13 -57 0Q-72 -13 -86 0Z";
 // elke ronde hangt er ergens een gouden kerstbal; wie erop tikt, krijgt punten en de eerste keer een speciaal item
 const balPlek = () => [[-.8, -.28, .3, .8][R.bx] * hw, 92];
@@ -308,7 +369,7 @@ function verstopt(oy, t, aan) {
   if (!aan) gasten(15).forEach(([wie, f], n) => { const m = figuurMaat({ wie }); oog(klem(f * hw, m.links * KG + 5 - hw, hw - 5 - m.rechts * KG), oy + FL + 7 - 239 * KG, 21 * KG, 7, n + 3); });
 }
 let flitsT = -1e4;
-function lichtKnalt() { R.licht = true; flitsT = performance.now(); }
+function lichtKnalt() { R.licht = true; flitsT = performance.now(); muziek(); }
 const feestNu = i => klem((i - 5) / 15, 0, 1), FEEST = ["#ffd000", "#e3170a", "#5cc8f0", "#ef5fa7", "#5fd12a", "#ff7a00"];
 let laatsteSlag = 0, hoek = 0;
 function lampen(i, t) { // zwaaiende spots, hun aantal groeit
@@ -339,10 +400,17 @@ function teken(t) {
   if (scherp > 2 && devicePixelRatio > 2 && duur < 250) { traag += duur > 40 ? 1 : 0; if (++geteld >= 90 && !figV) { if (traag > 45) { scherp = 2; maat(); } traag = geteld = 0; } }
   for (let e = stap; e > 0 && figY < figDoel; e--) { const q = Math.min(1, e); figV = Math.min(17, figV + 1.1 * q); figY = kalm ? figDoel : Math.min(figDoel, figY + figV * q); if (figY >= figDoel) { figV = 0; sfx("plof"); knal("PLOF!", "#fff1d0"); sneeuwpluim(0, figY, 18); } }
   // Het beeld zakt met je mee: je voeten blijven net boven het paneel. In de val hang je iets hoger, onder je parachute.
-  const a0 = ankerY(), hang = a0 - Math.min(24, figV * 1.6); voetOp = voetOp == null || kalm ? hang : voetOp + (hang - voetOp) * (1 - (voetOp > a0 ? .6 : .82) ** stap); const D = K1, heel = v => Math.round(v * D) / D; cam = figY - voetOp; const c = heel(cam); if (figDoel == DAK) camBegin = c;
+  if (R) schuif = null; // al begonnen terwijl het dak nog schoof
+  const a0 = ankerY(); let hart = a0; const hang = a0 - Math.min(24, figV * 1.6); voetOp = voetOp == null || kalm ? hang : voetOp + (hang - voetOp) * (1 - (voetOp > a0 ? .6 : .82) ** stap);
+  if (opening) voetOp = H * 2 + 100;
+  else if (schuif) {
+    schuif.t ??= t; const q = klem((t - schuif.t) / 1000, 0, 1) - 1; voetOp = a0 - (H - a0 + opDak + 40) * q * q * (1.9 * q + .9); hart = a0 + (schuif.van - a0) * q * q;
+    if (!q) { schuif = null; plaatsLogo(); sfx("plof"); sneeuwpluim(0, figY, 24); }
+  }
+  const D = K1, heel = v => Math.round(v * D) / D; cam = figY - voetOp; const c = heel(cam); if (figDoel == DAK) camBegin = c;
   const cx = heel(W / 2), x0 = heel(cx - hw - 16) - cx; g.setTransform(D, 0, 0, D, 0, 0);
   // stralen achter het huis, van kleur verschietend per uur
-  const u = klem((figY + 104) / RH, 0, BUITEN.length - 1.01), ui = Math.floor(u), bui = k => k > 15 && donker() ? "#0a0618" : BUITEN[k], kl = mengHex(bui(ui), bui(ui + 1), u - ui); g.fillStyle = kl; g.fillRect(0, 0, W, H); straal(g, cx, a0 - 100, Math.hypot(W, H), 20, "#14040455", kalm ? 0 : hoek += stap * (R ? .0012 : .0035));
+  const u = klem((figY + 104) / RH, 0, BUITEN.length - 1.01), ui = Math.floor(u), bui = k => k > 15 && donker() ? "#0a0618" : BUITEN[k], kl = mengHex(bui(ui), bui(ui + 1), u - ui); g.fillStyle = kl; g.fillRect(0, 0, W, H); straal(g, cx, hart - 100, Math.hypot(W, H), 20, "#14040455", kalm ? 0 : hoek += stap * (R ? .0012 : .0035));
   const maatje = maatNu(t), hup = kalm || ligt ? 0 : Math.abs(Math.sin(maatje * Math.PI)); // op de maat van de muziek
   if (R && !kalm && !figV && Math.floor(maatje) != laatsteSlag) { laatsteSlag = Math.floor(maatje); const om = R.i > 19 ? 8 : R.i > 13 ? 16 : 0; if (om && !ligt && !donker() && laatsteSlag % om == 0) vuurwerk(R.i); }
   g.setTransform(D, 0, 0, D, cx * D, -c * D); const boven = c, onder = c + H;
@@ -360,7 +428,7 @@ function teken(t) {
   }
   if (onder > UREN.length * RH) { g.fillStyle = "#ffd000"; g.fillRect(-hw - 11, UREN.length * RH, hw * 2 + 22, H); }
   // jij
-  const dans = R && !figV && mood != "heet" ? feestNu(R.i) : 0, wie = S.look.wie == null ? { wie: Math.floor(t / 1100) % PERSONEN.length } : S.look, y = figY - hup * dans * 11;
+  const dans = R && !figV && mood != "heet" ? feestNu(R.i) : 0, wie = S.look.wie == null ? { wie: VASTE[Math.floor(t / 1100) % VASTE.length] } : S.look, y = figY - hup * dans * 11;
   if (ligt) slaper({ look: wie, naam: S.naam }, 0, y - (R?.i == UREN.length - 1 ? 24 : 0), KF * .8, t);
   else if (!R && S.look.wie == null) { popMaat = 0; tekenGroep(y, dakMaat, t); }
   else {
@@ -389,8 +457,8 @@ const bons = el => { el.classList.remove("bons"); void el.offsetWidth; el.classL
 function hud() {
   const aan = !!R;
   $("#hud").classList.toggle("strip", aan);
-  $("#pauze").hidden = !aan; $("#kastje").hidden = false;
-  $("#b-menu").hidden = aan;
+  $("#pauze").hidden = !aan; $("#kastje").hidden = opening;
+  $("#b-menu").hidden = aan || opening;
   if (!aan) return;
   $("#kastje b").textContent = aantalItems(S.bezit); // goud telt niet mee, net als in de kledingkast
 }
@@ -406,7 +474,7 @@ let bericht = "";
 const foto = (look, kl = "") => `<span class="plaatje ${kl}" data-look="${esc(JSON.stringify(look))}"></span>`;
 const kaart = (v, onder, kl = "", attr = "") => `<button class="vechter ${kl}" ${attr}>${foto(v.look)}<b>${esc(heet(v))}${echt(v) ? `<br>(${esc(echt(v))})` : ""}</b><span class="tekst">${onder}</span></button>`;
 const vulKaarten = el => el.querySelectorAll("[data-look]").forEach(e => { e.append(portret(JSON.parse(e.dataset.look), 300)); e.removeAttribute("data-look"); });
-const kaartTekst = l => `“${esc(OPTIES.spreuk[uiterlijk(l)[9]])}”`;
+const spreukVan = l => PERSONEN[l.wie]?.s || OPTIES.spreuk[uiterlijk(l)[9]], kaartTekst = l => `“${esc(spreukVan(l))}”`;
 // De BLING-meter in de pagina. Nieuw verdiende sterren schitteren één keer: de eerste keer dat je je eigen meter ziet.
 let blingVan = 6, blingOp = 0;
 function blingMeter(v, eigen) {
@@ -422,12 +490,19 @@ function verzameling() {
 function begin() {
   if (kiest) { kiest = false; bewaar(); }
   R = null; mood = ""; ligt = false; figY = figDoel = DAK; figV = 0; hud(); if (S.run) { S.run.nieuw ||= []; S.run.extra ||= []; S.run.nee ||= []; S.run.bollen ||= wolUren(S.run.i); }
+  if (opening) {
+    if ($("#durf")) return; toon1(`<button class="knop rood" id="durf">Ik durf nog steeds!</button><p class="tip-geluid">Speelt het beste met geluid aan</p>`, "opening"); plaatsLogo();
+    return K("durf", () => { 
+      const van = ankerY(); opening = false; logo.classList.add("schuift"); setTimeout(() => logo.classList.remove("schuift"), 900); begin(); if (kalm) return voetOp = null;
+      schuif = { van, voet: ankerY() }; paneel.animate([{ translate: "0 calc(100% + 60px)" }, { translate: "0 0" }], { duration: 900, easing: "cubic-bezier(.2,1.15,.4,1)" });
+    });
+  }
   const gek = S.look.wie != null, hervat = gek && S.run;
   const profiel = gek ? `<div class="ik">
     <button id="b-kast" title="Kledingkast" aria-label="Kledingkast van ${esc(heet(ik()))}">${foto(S.look)}</button>
     ${verzameling()}
     ${S.vast && !S.vers ? PROEF ? `<button class="knop twee proef" id="wissel">Wissel<small>test</small></button>` : "" : `<button class="knop twee" id="wissel">${S.los ? "Zet vast" : "Wissel"}</button>`}
-  </div>` : `<p>Zak per uur een verdieping dieper, verzamel gekke items en hou het vol tot 10 uur ’s ochtends.</p>`;
+  </div>` : `<p class="vraag">Kerst met de vrienden. <span style="display:inline-block">Altijd gezellig.</span></p><p>Hoe lang hou jij het vol? Verzamel toffe merch en claim plek één!</p>`;
   const spelen = !gek ? `<button class="knop rood" id="wissel">Kies je vechter</button>`
     : hervat ? `<button class="knop rood" id="verder">Speel verder</button>`
     : `<button class="knop rood" id="start">Daar gaan we!</button>`;
@@ -444,7 +519,11 @@ function begin() {
   K("b-kast", kast); K("b-score", () => scorebord());
 }
 function nieuweRonde() { bericht = ""; if (S.run?.i) S.rondes++; R = { i: 0, p: 0, hoog: 0, r: S.rondes, nieuw: [], extra: [], nee: [], oud: S.best.p, bal: 1 + Math.random() * 22 | 0, bx: Math.random() * 4 | 0, bollen: wolUren() }; if (!vel.hidden) sluit(); valNaar(); }
-function valNaar() { S.run = R; bewaar(); figDoel = vloerY(R.i); mood = ""; ligt = false; sfx("val"); intro(); }
+function valNaar() {
+  S.run = R; bewaar(); figDoel = vloerY(R.i); mood = ""; ligt = false;
+  if (donker()) { muziek(); sfx("stroom"); } else sfx("val");
+  intro();
+}
 
 /* pauze: het spel staat stil zolang dit open is */
 function pauze() {
@@ -461,7 +540,7 @@ const bezet = (k, naam = S.naam) => LIVE && S.vrienden.some(v => v.live && v.loo
 const LIGGEND = matchMedia("(orientation:landscape) and (max-height:560px)");
 function kies(naKeuze = sluit) {
   if (S.vast && !S.vers && !PROEF) return sluit();
-  const l = [...PERSONEN.keys(), ZELF], naam = k => k == ZELF ? S.naam || "Iemand anders" : PERSONEN[k].n; let doel = Math.max(0, S.look.wie == null ? 4 : l.indexOf(S.look.wie)), pos = doel, sleep = null, weg = false;
+  const l = [...PERSONEN.keys(), ...(EIGEN_VECHTER || S.look.wie == ZELF ? [ZELF] : [])], naam = k => k == ZELF ? S.naam || "Iemand anders" : PERSONEN[k].n; let doel = Math.max(0, S.look.wie == null ? 4 : l.indexOf(S.look.wie)), pos = doel, sleep = null, weg = false;
   open("Kies je vechter", `<div class="kiezer"><div class="waaier" id="waaier" tabindex="0" role="group" aria-label="Kaarten. Blader met de pijltjestoetsen.">${l.map((k, n) => kaart({ look: k == ZELF ? { wie: ZELF, eigen: S.look.eigen } : { wie: k }, naam: naam(k) }, k == ZELF ? "Maak je eigen vechter" : bezet(k) ? "Al gekozen" : kaartTekst({ wie: k }), k != ZELF && bezet(k) ? "bezet" : "", `data-n="${n}" tabindex="-1"`)).join("")}</div><div class="blader"><p class="spreuk" id="spreuk"></p><button class="knop" id="links" aria-label="Vorige kaart">◀</button><button class="knop rood" id="neem" aria-live="polite"></button><button class="knop" id="rechts" aria-label="Volgende kaart">▶</button></div></div>`);
   vulKaarten(vel); const w = $("#waaier"), kn = [...w.children];
   let formaat = ""; const zet = () => { const nu = innerWidth + "x" + innerHeight; if (nu != formaat) { formaat = nu; kn.forEach(e => e.style.minHeight = ""); } const H = Math.max(...kn.map(e => e.offsetHeight)); w.style.height = H + (LIGGEND.matches ? 34 : 78) + "px"; kn.forEach((e, n) => { const d = n - pos, a = Math.abs(d); e.style.transform = `translateX(-50%) rotate(${d * 12}deg) scale(${1 - Math.min(a, 1) * .1})`; e.style.minHeight = H + "px"; e.style.zIndex = 50 - Math.round(a * 4); e.style.visibility = a > 4.5 ? "hidden" : ""; e.style.setProperty("--schaduw", Math.min(.5, a * .4)); }); };
@@ -509,9 +588,9 @@ function kiesVraag() {
 const DOEL = { oven: "kip", tap: "bierhelm", snij: "mes", stapel: "borden", heat: "draak", bed: "teddy", licht: "nachtkijker", dans: "cactus", sneeuw: "pinguin" };
 function intro() {
   const h = UREN[R.i], d = DOEL[h.mini]; hud(); if (h.gerecht && !S.menu.includes(h.u)) { S.menu.push(h.u); bewaar(); }
-  const knop = `<button class="knop rood" id="kom">${esc(h.b || "Kom maar op")}</button>`;
-  toon1(h.mini ? `<div class="minigame"><b>Mini Game</b></div><h2>${esc(h.n)}</h2><div class="doel"><img src="${icon(hoger(d), !S.bezit.includes(d))}" alt=""><span>${esc(h.t)}</span></div>${knop}` : `<h2>${esc(h.n)}</h2><p>${esc(h.t)}</p>${knop}`, h.mini ? "spel" : "entree");
-  if (h.mini && R.i) setTimeout(() => sfx("buit"), 350);
+  const knop = `<button class="knop rood" id="kom">${esc(h.b || "Ik durf!")}</button>`;
+  toon1(h.mini ? `<div class="minigame"><b role="heading" aria-level="2">${esc(h.kop || h.n)}</b></div><div class="doel"><img src="${icon(hoger(d), !S.bezit.includes(d))}" alt=""><span>${esc(h.t)}</span></div>${knop}` : `<h2>${esc(h.n)}</h2><p>${esc(h.t)}</p>${knop}`, h.mini ? "spel" : "entree");
+  if (h.mini && R.i && !donker()) setTimeout(() => sfx("buit"), 350);
   K("kom", () => h.mini ? MINI[h.mini]() : vraag(kiesVraag()));
 }
 // speelklok: loopt niet door als er een scherm overheen ligt, het tabblad weg is of de knoppen nog even wachten
@@ -657,7 +736,7 @@ const MINI = {
   },
   sneeuw() { // gooi je vrienden raak, maar niet de kat
     toon1(`${TIJD}<canvas id="veld" tabindex="0" aria-label="Zes sneeuwhopen. Met de toetsen 1 tot en met 6 gooi je."></canvas>`);
-    const { c, g, b, h, P, plek } = veld(232), k = .27 * Math.min(1.15, b / 330), l = Array.from({ length: 6 }, (_, i) => ({ x: b * (i % 3 + .5 + (i < 3 ? 0 : (i - 4) * -.06)) / 3, y: i < 3 ? 118 : 220, op: 0, tot: 0, raak: 0, wie: 0 })), wieAl = PERSONEN.map((_, w) => w).filter(w => w != S.look.wie), bal = [], plets = []; let n = 0, kat = 0, v = .3, klaar = false;
+    const { c, g, b, h, P, plek } = veld(232), k = .27 * Math.min(1.15, b / 330), l = Array.from({ length: 6 }, (_, i) => ({ x: b * (i % 3 + .5 + (i < 3 ? 0 : (i - 4) * -.06)) / 3, y: i < 3 ? 118 : 220, op: 0, tot: 0, raak: 0, wie: 0 })), wieAl = VASTE.filter(w => w != S.look.wie), bal = [], plets = []; let n = 0, kat = 0, v = .3, klaar = false;
     const t = timer(16, () => { klaar = true; straks(350, () => uitslag({ basis: klem(50 + n * 11 - kat * 15, 50, 230), item: n >= 15 ? "pinguin" : null, tekst: `${n} keer raak${kat ? `. De kat onthoudt dit.` : n >= 15 ? ". Ze geven zich over!" : n > 7 ? ". Lekker gegooid." : ". Koude handen?"}` })); });
     const gooi = (x, y) => { if (klaar) return; bal.push({ x, y, q: 0 }); sfx("slok"); };
     const land = o => { plets.push({ x: o.x, y: o.y, t: .5 }); const m = l.filter(m => m.tot > 0 && !m.raak && m.op > .3 && Math.abs(m.x - o.x) < b / 7 && o.y > m.y - 98 && o.y < m.y + 8).sort((p, q) => q.y - p.y)[0]; if (!m) return; m.raak = 1; m.tot = .32; if (m.wie < 0) { kat++; sfx("fout"); knal("MIAUW!", "#fff1d0"); } else { n++; sfx("plof"); } };
@@ -780,19 +859,27 @@ function kast() {
 }
 
 /* menukaart */
+// Wie er bij een gerecht hoort: de strijdnamen uit de tekst, of iedereen die er echt bij is.
+const makers = t => /iedereen/i.test(t) ? VASTE : [...PERSONEN.keys()].filter(k => t.includes(PERSONEN[k].n)).sort((a, b) => t.indexOf(PERSONEN[a].n) - t.indexOf(PERSONEN[b].n));
+// De outfit van nu: die van jezelf, anders de laatste stand van het scorebord, anders de standaardoutfit.
+const outfit = k => S.look.wie == k ? S.look : S.vrienden.filter(v => v.look.wie == k).sort((a, b) => (b.live || 0) - (a.live || 0))[0]?.look || { wie: k };
+const vulMakers = () => { vel.querySelectorAll("[data-makers]").forEach(e => e.innerHTML = JSON.parse(e.dataset.makers).map(k => foto(outfit(k))).join("")); vulKaarten(vel); };
 function menukaart() {
-  const gangen = UREN.filter(h => h.gerecht), dicht = gangen.filter(h => !S.menu.includes(h.u));
-  const volgende = dicht[0];
+  if (LIVE && Date.now() - laatst > 5000) haal(); // nieuwe outfits ophalen, opBord ververst de foto's
+  const gangen = UREN.flatMap((h, i) => [h.gerecht, h.gerecht2].filter(Boolean).map(g => ({ u: h.u, i, g }))), dicht = gangen.filter(x => !S.menu.includes(x.u));
+  const volgende = dicht.find(x => x.i >= (S.run?.i || 0)) || dicht[0]; // eerst wat er in deze ronde nog komt
   const hint = !volgende ? "Je kerstmenu is compleet!"
-    : volgende === UREN[0] ? "Start een ronde om het eerste gerecht uit te pakken."
+    : !volgende.i ? "Start een ronde om het eerste gerecht uit te pakken."
+    : volgende.i < (S.run?.i || 0) ? `Speel in je volgende ronde door tot ${volgende.u} voor het volgende gerecht.`
     : `Speel door tot ${volgende.u} voor het volgende gerecht.`;
   const slot = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V7a5 5 0 0 1 10 0v3" fill="none"/><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M12 15v2"/></svg>`;
   open("Menukaart", `<div id="menukaart"><h3>Kerstmenu</h3>
     <div class="menuvoortgang"><strong>${gangen.length - dicht.length} van ${gangen.length} vrijgespeeld</strong><p>${hint}</p></div>
-    ${gangen.map(h => dicht.includes(h)
-      ? `<div class="gang pak">${slot}<span class="sr">Speel door tot </span><time>${h.u}</time></div>`
-      : `<div class="gang"><time>${h.u}</time><b>${esc(h.gerecht[0])}</b><span>${esc(h.gerecht[1])}</span></div>`).join("")}
+    ${gangen.map(x => dicht.includes(x)
+      ? `<div class="gang pak">${slot}<span class="sr">Speel door tot </span><time>${x.u}</time></div>`
+      : `<div class="gang"><time>${x.u}</time><b>${esc(x.g[0])}</b><span>${esc(x.g[1])}</span>${x.g[2] ? `${makers(x.g[2]).length ? `<div class="makers ${makers(x.g[2]).length > 4 ? "veel" : ""}" data-makers="${JSON.stringify(makers(x.g[2]))}" aria-hidden="true"></div>` : ""}<small>Door ${esc(x.g[2])}</small>` : ""}</div>`).join("")}
   </div>`);
+  vulMakers();
 }
 
 /* ---------- Pronkkast ---------- */
@@ -801,7 +888,7 @@ const rang = () => [ik(), ...S.vrienden].sort((a, b) =>
   blingVanSpeler(b) - blingVanSpeler(a) || (b.bezit?.length || 0) - (a.bezit?.length || 0) || heet(a).localeCompare(heet(b), "nl") || a.id - b.id);
 const besteItems = (v, n) => (v.bezit || []).filter(id => !BEZIT_START.includes(id) && !v.bezit.includes("g-" + id)).sort((a, b) => ITEM[b].q - ITEM[a].q || (ITEM[b].goud || 0) - (ITEM[a].goud || 0) || ITEM[b].i - ITEM[a].i).slice(0, n);
 const podiumTekst = top => top.map((v, k) => `${k + 1}: ${heet(v)}, ${level(v)} van de 6 BLING-sterren`).join(", ");
-const bordRijen = l => { const over = PERSONEN.map((_, k) => k).filter(k => !l.some(v => v.look.wie == k)); return `${l.map((v, k) => `<li class="${v.ik ? "zelf" : ""} ${k < 3 ? "top" + (k + 1) : ""}"><b class="nr">${k + 1}</b>${foto(v.look, "lv" + level(v))}<div><b>${esc(heet(v))}</b><span>${LEVELS[level(v) - 1][1]}</span>${blingMeter(v, v.ik)}</div><div class="vitrine"><span>${aantalItems(v.bezit)}/${ITEMS.length}${aantalGoud(v.bezit) ? `<i>+${aantalGoud(v.bezit)} goud</i>` : ""}</span>${besteItems(v, 5).map(id => `<img class="${klasse(ITEM[id])}" src="${icon(id)}" alt="${esc(ITEM[id].n)}" title="${esc(ITEM[id].n)}">`).join("")}</div></li>`).join("")}
+const bordRijen = l => { const over = VASTE.filter(k => !l.some(v => v.look.wie == k)); return `${l.map((v, k) => `<li class="${v.ik ? "zelf" : ""} ${k < 3 ? "top" + (k + 1) : ""}"><b class="nr">${k + 1}</b>${foto(v.look, "lv" + level(v))}<div><b>${esc(heet(v))}</b><span>${LEVELS[level(v) - 1][1]}</span>${blingMeter(v, v.ik)}</div><div class="vitrine"><span>${aantalItems(v.bezit)}/${ITEMS.length}${aantalGoud(v.bezit) ? `<i>+${aantalGoud(v.bezit)} goud</i>` : ""}</span>${besteItems(v, 5).map(id => `<img class="${klasse(ITEM[id])}" src="${icon(id)}" alt="${esc(ITEM[id].n)}" title="${esc(ITEM[id].n)}">`).join("")}</div></li>`).join("")}
     ${over.map(k => `<li class="nogniet"><b class="nr">–</b>${foto({ wie: k })}<div><b>${esc(PERSONEN[k].n)}</b><span>${esc(PERSONEN[k].e)}</span><span>Nog niet gespeeld</span></div></li>`).join("")}`; };
 // Nieuwe stand van vrienden: ververs alleen het podium en de lijst, zodat je pronkstuk in beeld blijft.
 function ververs() {
@@ -882,7 +969,7 @@ function pronkstuk() {
   regel(heet(ik()), 1116, 118, "#ffd000");
   blingRij(p, 540, 1222, 66, n, 0, "#fff1d038");
   regel(`${LEVELS[n - 1][1]}   /   ${aantalItems(S.bezit)} items${aantalGoud(S.bezit) ? `   /   ${aantalGoud(S.bezit)} goud` : ""}`, 1291, 46, "#ff8c17");
-  regel(`“${OPTIES.spreuk[opties[9]]}”`, 1348, 38, "#fff1d0", "'Special Elite',monospace");
+  regel(`“${spreukVan(S.look)}”`, 1348, 38, "#fff1d0", "'Special Elite',monospace");
   c.restore(); c.lineWidth = 18; c.strokeStyle = rand;
   c.beginPath(); c.roundRect(40, 40, 1000, 1360, 42); c.stroke();
   return o;
@@ -897,7 +984,7 @@ function tafel() {
     <div class="papier"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><button class="knop" id="t-min" aria-label="Uur eerder">◀</button><h2>${h.u}<br><span class="klein">${esc(h.n)}</span></h2><button class="knop" id="t-plus" aria-label="Uur later">▶</button></div>
     ${sp.length < 2 ? `<p class="vraag">Wie zitten er aan tafel?</p><p>Vul hieronder minstens twee namen in.</p>` : soort == "doe" ? `<p class="punten">${esc(sp[wie].n)}</p><p class="vraag">${esc(tekst)}</p><div class="rij"><button class="knop rood" id="t-ok">Gelukt</button><button class="knop" id="t-nee">Mislukt</button></div>` : `<p>Tel tot drie, iedereen wijst tegelijk. Tik wie de meeste vingers kreeg.</p><p class="vraag">${esc(tekst)}</p><div class="rij">${sp.map((p, k) => `<button class="knop" data-wijs="${k}">${esc(p.n)}</button>`).join("")}</div>`}</div>
     <ol class="stand">${sp.map((p, k) => ({ ...p, k })).sort((a, b) => b.p - a.p).map((p, r) => `<li style="grid-template-columns:2em minmax(0,1fr) auto auto"><b>${r + 1}</b><b>${esc(p.n)}</b><em>${p.p}</em><button class="knop" data-weg="${p.k}" aria-label="${esc(p.n)} van tafel">×</button></li>`).join("")}</ol>
-    <form class="invoer" id="tform"><label class="sr" for="tnaam">Naam aan tafel</label><input type="text" id="tnaam" maxlength="14" placeholder="Naam toevoegen" autocomplete="off"><button class="knop">Schuif aan</button></form><div class="chips">${PERSONEN.filter(q => !sp.some(z => z.n == q.n)).map(q => `<button class="knop" data-zit="${esc(q.n)}">+ ${esc(q.n)}</button>`).join("")}</div>${sp.some(p => p.p) ? `<button class="knop" id="t-nul">Alle punten op nul</button>` : ""}`);
+    <form class="invoer" id="tform"><label class="sr" for="tnaam">Naam aan tafel</label><input type="text" id="tnaam" maxlength="14" placeholder="Naam toevoegen" autocomplete="off"><button class="knop">Schuif aan</button></form><div class="chips">${PERSONEN.filter(q => !q.gast && !sp.some(z => z.n == q.n)).map(q => `<button class="knop" data-zit="${esc(q.n)}">+ ${esc(q.n)}</button>`).join("")}</div>${sp.some(p => p.p) ? `<button class="knop" id="t-nul">Alle punten op nul</button>` : ""}`);
   const top = vel.scrollTop, verder = () => { bewaar(); tk++; if (tk % 2 == 0) { tk = 0; tu = Math.min(UREN.length - 2, tu + 1); } if (sp.length > 1) wie = (wie + 1 + (Math.random() * (sp.length - 1) | 0)) % sp.length; tafel(); };
   K("t-min", () => { tu = Math.max(0, tu - 1); tk = 0; tafel(); }); K("t-plus", () => { tu = Math.min(UREN.length - 2, tu + 1); tk = 0; tafel(); });
   K("t-ok", () => { sp[wie].p += 100; sfx("goed"); verder(); }); K("t-nee", () => { sfx("fout"); verder(); }); K("t-nul", () => { sp.forEach(p => p.p = 0); bewaar(); tafel(); });
