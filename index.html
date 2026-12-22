@@ -73,6 +73,9 @@ p{margin:0}
 .knop.rood{background:var(--geel);font:400 26px/1.1 var(--kop);letter-spacing:.04em;box-shadow:4px 5px 0 var(--rood);padding:11px 14px 9px}
 @media(hover:hover) and (pointer:fine) and (min-width:641px){.knop.rood:hover{background:#ffdc3d}}
 .knop.rood:active{box-shadow:0 0 0 var(--rood)}
+/* tweede keus: zelfde letter als de gele knop, maar kleiner en wit */
+.knop.twee{font:400 21px/1.1 var(--kop);letter-spacing:.04em;padding-block:10px 8px}
+.stil{justify-self:center;background:none;border:0;min-height:44px;padding:6px 14px;font-size:15px;color:var(--ink);opacity:.75;text-decoration:underline;text-underline-offset:3px}
 .knop.goed{background:#8fe05f}
 .knop.weg{opacity:.4}
 .knop:disabled{cursor:default}
@@ -81,7 +84,14 @@ p{margin:0}
 .tijd{height:16px;border:3px solid var(--ink);border-radius:9px;background:#fff;overflow:hidden}
 .tijd i{display:block;height:100%;background:var(--oranje);transform-origin:left}
 .tijd.kort i{background:var(--rood)}
-.invoer{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:11px}
+/* veld en knop zijn samen een blok */
+.invoer{display:grid;grid-template-columns:minmax(0,1fr) auto;background:#fff;border:3px solid var(--ink);border-radius:9px;box-shadow:4px 5px 0 var(--rood);overflow:hidden}
+.invoer:has(input:focus){outline:3px solid #2663d9;outline-offset:2px}
+#paneel .invoer input{min-height:54px;border:0;border-radius:0;outline:0;background:none}
+#paneel .invoer .knop{border:0;border-left:3px solid var(--ink);border-radius:0;box-shadow:none;transform:none;font-size:24px}
+#paneel .invoer .knop:focus-visible{outline-offset:-6px}
+#paneel .invoer .knop:active{background:#ffdc3d}
+::placeholder{color:#7a5f52;opacity:1}
 input[type=text],textarea{width:100%;min-height:48px;padding:9px 12px;background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:9px;font-size:17px}
 input[type=range]{accent-color:var(--rood)}
 .punten{font:400 40px/1 var(--kop);letter-spacing:.03em;color:var(--groen)}

@@ -140,7 +140,7 @@ const logoDoek = logo.querySelector("canvas");
 let W, H, hw, schaal, K1, kamers = [], dak, cam = null, R = null; // R = lopende ronde, K1 = echte pixels per eenheid
 // zo scherp als het scherm van een telefoon aankan; is het toestel daar te traag voor, dan een stapje terug
 let scherp = 3, traag = 0, geteld = 0;
-const DAK = -104; let BALK = 68, KF = .58, KG = .43; // BALK = ruimte boven de kamer voor de klok en de knoppen, waar je op het dak staat, grootte van jou en van de gasten
+let DAK = -104, nok = 70, nokX = 0, BALK = 68, KF = .58, KG = .43; // BALK = ruimte boven de kamer voor de klok en de knoppen, waar je op het dak staat, grootte van jou en van de gasten
 let figY = DAK, figDoel = DAK, figV = 0, voetOp = null, mood = "", deeltjes = [], ligt = false, knalt = null;
 function maat() {
   const w = innerWidth, h = innerHeight, d = Math.min(scherp, devicePixelRatio || 1, Math.max(2, Math.sqrt(3.6e6 / (w * h)))); schaal = klem(Math.min(w / 390, h / 760), .78, 1.35); K1 = d * schaal;
@@ -148,7 +148,7 @@ function maat() {
   // de kamer vult precies de ruimte tussen de balk en het paneel
   BALK = Math.round((h < 700 ? 48 : 54) + 14 * schaal); $("#hud").style.setProperty("--strook", Math.round(BALK - 14 * schaal) + "px");
   const onder = w > 640 ? 262 : 322, top = BALK / schaal; zetHoogte(Math.round(klem(H - top - onder, 330, 480))); KF = .58 * klem(RH / 390, .95, 1.14); KG = KF * .74; for (const [k, v] of [["--laag", Math.max(0, Math.round((H - top - RH + 8) * schaal)) + "px"], ["--kamer", Math.min(w, Math.round((hw * 2 + 22) * schaal)) + "px"], ["--s", schaal + "px"]]) paneel.style.setProperty(k, v); if (R) { figY = figDoel = vloerY(Math.min(R.i, UREN.length - 1)); figV = 0; }
-  cv.width = w * d; cv.height = h * d; cv.style.width = w + "px"; cv.style.height = h + "px"; kamers = []; dak = bouwDak(hw, K1); cam = voetOp = null; voorraad.clear(); plaatsLogo();
+  cv.width = w * d; cv.height = h * d; cv.style.width = w + "px"; cv.style.height = h + "px"; kamers = []; dak = bouwDak(hw, K1, DAK, nok, nokX); cam = voetOp = null; voorraad.clear(); plaatsLogo();
 }
 // om 01:00 is de stroom uit, tot je de schakelaar vindt
 const lichtAan = () => !!R && (R.i > 15 || !!R.licht), donker = () => R?.i == 15 && !R.licht;
@@ -157,6 +157,25 @@ const vloerY = i => i * RH + VOET;
 // waar je voeten op het scherm staan: de kamer hangt strak onder de balk, en schuift alleen omhoog als het paneel hoger is
 const ankerY = () => { const y = paneel.getBoundingClientRect().top / schaal - (R ? 20 : 22); return R ? klem(y, 140, Math.min(H - 14, BALK / schaal + VOET)) : y; };
 let camBegin = 0, dakMaat = 1;
+// zolang je nog niemand hebt gekozen, staan alle vechters samen op het dak. Van voor naar achter: hoeveel er in elke rij staan
+const RIJEN = [[5, 4], [4, 3, 2]], STAP = 196, TREDE = 150; // afstand naast en achter elkaar
+const PLEK = [0, 3, 5, 1, 4, 6, 2, 8, 7]; // wie waar staat, zo gekozen dat kleuren en hoeden afwisselen
+let groep = RIJEN[0], groepX = 0;
+const groepMaat = l => ({ hoog: 385 + (l.length - 1) * TREDE, links: (Math.max(...l) - 1) * STAP / 2 + 125, rechts: (Math.max(...l) - 1) * STAP / 2 + 150 });
+// Het dak is zo hoog dat de eerste kamer in het beginscherm onder het beeld valt.
+function zetDak() {
+  const top = -Math.ceil((H - ankerY() + 50) / 20) * 20, alle = S.look.wie == null, n = alle ? Math.min(hw - 6, Math.round(groepMaat(groep).links * dakMaat)) : 70, x = alle ? Math.round(klem(groepX, n - hw - 20, hw + 20 - n)) : 0; if (top == DAK && n == nok && x == nokX) return;
+  if (figDoel == DAK) figY = figDoel = top; DAK = top; nok = n; nokX = x; dak = bouwDak(hw, K1, DAK, nok, nokX);
+}
+function tekenGroep(y, k, t) {
+  const f = Math.floor(t / 380) % 2; let n = PERSONEN.length;
+  for (let r = groep.length - 1; r >= 0; r--) {
+    const m = groep[r], Y = y - r * TREDE * k, b = ((m - 1) * STAP / 2 + 120) * k; n -= m;
+    // de achterste rijen staan op een hoop sneeuw
+    if (r) { const hoop = `M${groepX - b - 40 * k} ${y + 4}C${groepX - b - 20 * k} ${Y + 40 * k} ${groepX - b} ${Y - 8 * k} ${groepX - b * .7} ${Y - 8 * k}Q${groepX} ${Y - 26 * k} ${groepX + b * .7} ${Y - 8 * k}C${groepX + b} ${Y - 8 * k} ${groepX + b + 20 * k} ${Y + 40 * k} ${groepX + b + 40 * k} ${y + 4}`; P.z(hoop + "Z", r > 1 ? "#dcebf7" : "#fff"); P.l(hoop, INK, 3.5); }
+    for (let i = 0; i < m; i++) { const w = PLEK[n + i] ?? n + i, x = groepX + (i - (m - 1) / 2) * STAP * k, hup = kalm ? 0 : Math.max(0, Math.sin(t / 420 + w * 2.4)) ** 6 * 14 * k; g.fillStyle = "#0003"; g.beginPath(); g.ellipse(x, Y, 62 * k, 9 * k, 0, 0, 7); g.fill(); pop({ wie: w }, x, Y - hup, k, (f + w) % 2, (t / 160 + w * 7 | 0) % 26 == 0 ? "dicht" : "", 0, 1 + (kalm ? 0 : Math.sin(t / 250 + w) * .012)); }
+  }
+}
 // Eén tekening voor de titel op het dak en op het downloadbare pronkstuk.
 function tekenLogo() {
   const c = logoDoek.getContext("2d"), p = pen(c), inkt = "#140404";
@@ -197,7 +216,7 @@ let popMaat = 0; // de getoonde grootte loopt soepel naar de gewenste
 function plaatsLogo() {
   if (!schaal || !vel.hidden || R) return;
   const voet = ankerY() * schaal, verhouding = logoDoek.height / logoDoek.width;
-  const fm = S.look.wie == null ? { hoog: 385, links: 150, rechts: 150 } : figuurMaat(S.look), hoogte = fm.hoog + 8, naast = voet < 215 && innerWidth >= 520;
+  const alle = S.look.wie == null, naast = voet < 215 && innerWidth >= 520;
   // Zet het logo onder de drie knoppen als het er niet tussen past.
   const vrij = 2 * kastje.getBoundingClientRect().left - innerWidth - 24;
   const eronder = !naast && vrij < Math.min(800, (voet - 16) * .41 / verhouding);
@@ -205,7 +224,10 @@ function plaatsLogo() {
   const maxBreedte = naast ? innerWidth * .38 : Math.min(800, eronder ? innerWidth - 18 : vrij);
   const ruimte = Math.max(0, voet - boven - 8);
   const voorTitel = naast ? 0 : Math.min(maxBreedte * verhouding, ruimte * .41);
-  dakMaat = Math.min(KF * 1.5, (ruimte - voorTitel) / (hoogte * schaal), (innerWidth / 2 - 8) / (Math.max(fm.links, fm.rechts) * schaal));
+  // naast de titel is er minder plek: dan staat de groep tussen de titel en de knoppen
+  const links = naast ? innerWidth * .4 : 0, rechts = naast ? kastje.getBoundingClientRect().left - 8 : innerWidth, past = m => Math.min(KF * 1.5, (ruimte - voorTitel) / ((m.hoog + 8) * schaal), alle ? (rechts - links - 8) / ((m.links + m.rechts) * schaal) : (innerWidth / 2 - 8) / (Math.max(m.links, m.rechts) * schaal));
+  if (alle) groep = RIJEN.reduce((a, b) => past(groepMaat(b)) > past(groepMaat(a)) ? b : a);
+  const fm = alle ? groepMaat(groep) : figuurMaat(S.look), hoogte = fm.hoog + 8; dakMaat = past(fm); groepX = ((links + rechts - innerWidth) / 2 / schaal) - (fm.rechts - fm.links) / 2 * dakMaat; zetDak();
   const onder = naast ? voet : voet - hoogte * dakMaat * schaal;
   const breedte = Math.max(0, Math.min(maxBreedte, (onder - boven - 8) / verhouding));
   logo.style.left = naast ? "20%" : "50%";
@@ -238,28 +260,44 @@ function gasten(i) { const l = PERSONEN.map((_, k) => k).filter(k => k != S.look
 const PARA = "M-86 0C-86 -66 86 -66 86 0Q72 -13 57 0Q43 -13 29 0Q14 -13 0 0Q-14 -13 -29 0Q-43 -13 -57 0Q-72 -13 -86 0Z";
 // elke ronde hangt er ergens een gouden kerstbal; wie erop tikt, krijgt punten en de eerste keer een speciaal item
 const balPlek = () => [[-.8, -.28, .3, .8][R.bx] * hw, 92];
-// drie keer per ronde (vroeg, 's avonds en 's nachts) rolt er een bol wol van Michelle door de kamer, nooit tijdens een minigame. Vang hem voor iets gehaakts
+// drie keer per ronde (vroeg, 's avonds en 's nachts) stuitert er een bol wol van Michelle door de kamer, nooit tijdens een minigame. Vang hem voor iets gehaakts
 const HAAKWERK = ITEMS.filter(x => x.haak).map(x => x.id), nogHaken = () => { const mis = l => l.filter(id => !S.bezit.includes(id)), l = mis(HAAKWERK); return l.length ? l : mis(HAAKWERK.map(id => "g-" + id)); }; // alles al gehaakt? Dan breit Michelle verder met gouddraad
 function wolUren(van = 0) { return [[1, 5], [7, 14], [16, 23]].map(([a, b]) => { const l = UREN.map((h, i) => i).filter(i => i >= Math.max(a, van) && i <= b && !UREN[i].mini); return l[Math.random() * l.length | 0]; }).filter(i => i != null); }
-let wolUur = -1, wolStart = 0; // sinds wanneer de bol in deze kamer rolt
+let wolUur = -1, wolStart = 0; // sinds wanneer de bol in deze kamer stuitert
 const wolHier = () => R && !figV && !ligt && figY >= figDoel && R.bollen?.includes(R.i) && nogHaken().length > 0;
-const wolPlek = t => { const f = Math.max(0, t - wolStart), x = Math.cos(kalm ? .7 : f / 2900) * (hw - 34) + (kalm ? 0 : Math.max(0, 1 - f / 700) * 90); return [x, figY - 23 - (kalm ? 0 : Math.abs(Math.sin(f / 280)) * 13), x / 26]; };
-function tekenWol(t) {
-  if (wolUur != R.i) { wolUur = R.i; wolStart = t + 700; setTimeout(() => { if (wolHier()) { sfx("buit"); knal("BOL WOL!", "#ff9fce"); } }, 1000); }
-  const [x, y, rol] = wolPlek(t), v = figY + 1, puls = kalm ? .5 : .5 + Math.sin(t / 190) * .5; if (t < wolStart) return;
-  // de draad loopt achter de bol aan vanaf de rechterkant
-  let d = `M${hw} ${v}`; for (let a = hw; a > x + 20; a -= 16) d += "q-4 -7 -8 0t-8 0"; g.save(); g.beginPath(); g.rect(x, y - 60, Math.max(0, hw - x), 110); g.clip(); for (const [c, w] of [[INK, 7], ["#ff5fa7", 3.5]]) { g.strokeStyle = c; g.lineWidth = w; g.stroke(new Path2D(d)); } g.restore();
-  P.o(x, y, 36 + puls * 7, 36 + puls * 7, "#fff4b066", 0); P.o(x, y, 30, 30, "#fff", 0);
-  P.gr(x, y, 1, () => { P.o(0, 0, 26, 26, "#ff5fa7", 3.5); P.l("M-20 -11Q0 -23 20 -11M-23 0Q0 -12 23 0M-20 12Q0 0 20 12M-9 -21Q-20 0 -8 21M4 -23Q-6 0 8 23", "#a81f68", 2.8); P.l("M-14 -14Q-8 -19 -2 -20", "#fff", 4); }, rol);
+// De bol stuitert van muur naar muur en springt steeds anders hoog, tussen de klok en het vak onderin. Alles volgt uit de tijd, dus tikken en tekenen kloppen altijd met elkaar.
+const SPRONG = [1, .5, .8, .35, .95, .6];
+let wolVloer = 0, wolTop = 0;
+function wolRuimte() { const vak = cam + (paneel.getBoundingClientRect().top - cv.getBoundingClientRect().top) / schaal; wolVloer = Math.min(figY - 23, vak - 32); wolTop = Math.min(wolVloer - 60, Math.max(figY - VOET, cam + BALK / schaal) + 40); }
+function wolPlek(t) { // [x, y, draaiing, hoe plat]
+  const f = Math.max(0, t - wolStart), b = 2 * (hw - 32); if (kalm) return [hw * .7, wolVloer, 0, 1];
+  const ruim = wolVloer - wolTop, duur = SPRONG.map(h => 2000 * Math.sqrt(h * ruim / 300)); let q = (f + duur[0] * .45) % duur.reduce((a, d) => a + d), n = 0; while (q > duur[n]) q -= duur[n++];
+  const p = q / duur[n], a = f * (.055 + b / 6500) % (2 * b), x = hw - 32 - (a < b ? a : 2 * b - a) + Math.max(0, 1 - f / 600) * 70, plat = klem(1 - Math.min(p, 1 - p) * duur[n] / 90, 0, 1);
+  return [x, wolVloer - ruim * SPRONG[n] * 4 * p * (1 - p), f / 420, 1 - plat * .24];
 }
+function tekenWol(t) {
+  wolRuimte(); if (wolUur != R.i) { wolUur = R.i; wolStart = t + 700; setTimeout(() => { if (wolHier()) { sfx("buit"); knal("BOL WOL!", "#ff9fce"); } }, 1000); }
+  if (t < wolStart) return; const [x, y, rol, plat] = wolPlek(t), puls = kalm ? .5 : .5 + Math.sin(t / 190) * .5, laag = klem((y - wolTop) / (wolVloer - wolTop), 0, 1);
+  g.save(); venster(g, hw, figY - VOET); g.clip(); g.fillStyle = "#0004"; g.beginPath(); g.ellipse(x, wolVloer + 25, 12 + laag * 14, 3 + laag * 3, 0, 0, 7); g.fill();
+  // de losse draad wappert achter de bol aan
+  let d = `M${x} ${y}`; for (let k = 1; k < 18; k++) { const [a, b] = kalm ? [x + k * 7, y + 18] : wolPlek(t - k * 34); d += `L${(a + Math.sin(k * .9) * k * .3).toFixed(1)} ${Math.min(wolVloer + 24, b + k * k * .07 + Math.sin(k * 1.1 - t / 130) * Math.min(6, k * .7)).toFixed(1)}`; }
+  g.lineJoin = g.lineCap = "round"; for (const [c, w] of [[INK, 7], ["#ff5fa7", 3.5]]) { g.strokeStyle = c; g.lineWidth = w; g.stroke(new Path2D(d)); }
+  g.translate(x, y + (1 - plat) * 26); g.scale(2 - plat, plat); P.o(0, 0, 36 + puls * 7, 36 + puls * 7, "#fff4b066", 0); P.o(0, 0, 30, 30, "#fff", 0);
+  P.gr(0, 0, 1, () => { P.o(0, 0, 26, 26, "#ff5fa7", 3.5); P.l("M-20 -11Q0 -23 20 -11M-23 0Q0 -12 23 0M-20 12Q0 0 20 12M-9 -21Q-20 0 -8 21M4 -23Q-6 0 8 23", "#a81f68", 2.8); P.l("M-14 -14Q-8 -19 -2 -20", "#fff", 4); }, rol); g.restore();
+}
+// Een tik telt ook als je net achter de bol aan zit, of net op het vak eronder tikt. Knoppen en invulvelden gaan altijd voor.
+addEventListener("pointerdown", e => {
+  const nu = performance.now(); if (!vel.hidden || cam == null || !wolHier() || wolUur != R.i || nu < wolStart || e.target.closest?.("button,input,label,output")) return;
+  const k = cv.getBoundingClientRect(), x = (e.clientX - k.left) / schaal - W / 2, y = (e.clientY - k.top) / schaal + cam, ver = Math.max(62, 50 / schaal);
+  for (let q = 0; q <= 240; q += 15) { const [a, b] = wolPlek(nu - q); if (Math.hypot(x - a, y - b) < ver) return vangWol(); }
+}, true);
 function vangWol() {
   const over = nogHaken(), x = ITEM[over[Math.random() * over.length | 0]]; R.bollen = R.bollen.filter(i => i != R.i); if (S.run) S.run.bollen = R.bollen; geef(x.id); sfx("buit"); hud();
   vel.hidden = false; vel.className = "pauzevel wacht"; paneel.hidden = true; setTimeout(() => vel.classList.remove("wacht"), 500);
-  vel.innerHTML = `<div class="pauze haak" role="dialog" aria-label="Gehaakt door Michelle"><h2>${heet(ik()) == "Michelle" ? "Eigen haakwerk!" : "Gehaakt door Michelle!"}</h2><img src="${icon(x.id)}" alt="">${sterren(x.q)}<b>${esc(x.n)}</b><button class="knop rood" id="h-aan">Trek aan</button><button class="knop" id="h-kast">Bewaar in je kast</button></div>`;
+  vel.innerHTML = `<div class="pauze haak" role="dialog" aria-label="Gehaakt door Michelle"><h2>${heet(ik()) == "Michelle" ? "Eigen haakwerk!" : "Gehaakt door Michelle!"}</h2><img src="${icon(x.id)}" alt="">${sterren(x.q)}<b>${esc(x.n)}</b><button class="knop rood" id="h-aan">Trek aan</button><button class="knop twee" id="h-kast">Bewaar in je kast</button></div>`;
   K("h-aan", () => { S.look[x.s] = x.id; bewaar(); sluit(); knal("TADA!"); sneeuwpluim(0, figY - 110, 34, FEEST); }); K("h-kast", sluit);
 }
-cv.onpointerdown = e => { if (!R || cam == null || !vel.hidden) return; const x = e.clientX / schaal - W / 2, y = e.clientY / schaal + cam;
-  if (wolHier() && performance.now() > wolStart) { const [a, b] = wolPlek(performance.now()); if (Math.hypot(x - a, y - b) < 52) return vangWol(); }
+cv.onpointerdown = e => { if (!R || cam == null || !vel.hidden) return; const k = cv.getBoundingClientRect(), x = (e.clientX - k.left) / schaal - W / 2, y = (e.clientY - k.top) / schaal + cam;
   if (R.i != R.bal) return; const [a, b] = balPlek(); if (Math.hypot(x - a, y - R.bal * RH - b) > 40) return; sneeuwpluim(a, R.bal * RH + b, 34, ["#ffd000", "#fff", "#e09a00"]); R.bal = -1; const nieuw = !S.bezit.includes("gbal"); if (nieuw) R.extra.push("gbal"); else R.p += 150; if (S.run) Object.assign(S.run, { bal: -1, p: S.run === R || nieuw ? S.run.p : S.run.p + 150, extra: S.run === R ? R.extra : [...S.run.extra, ...(nieuw ? ["gbal"] : [])] }); if (R.p > S.best.p) S.best = { i: R.i, p: R.p }; bewaar(); sfx("buit"); knal(nieuw ? "GOUD!" : "+150!"); hud(); };
 /* hoe later, hoe meer spektakel: dansende gasten, lampen, confetti en af en toe vuurwerk */
 // Wie er om 01:00 in het donker staat. Eerst zie je alleen ogen, precies op de plek waar ze straks staan. Dieren: item, plek, ogen (x, y)
@@ -285,7 +323,7 @@ function vuurwerk(i) { const x = (Math.random() * 1.5 - .75) * hw, y = i * RH + 
 let vorig = 0;
 // bovenaan is het beeld iets donkerder, zodat klok en knoppen loskomen van de kamer erboven
 function vignet(c, cx) {
-  const n = BALK / schaal + 46, v = g.createLinearGradient(0, c, 0, c + n), a = klem((figY - DAK) / RH, 0, 1); if (!a) return;
+  const n = BALK / schaal + 46, v = g.createLinearGradient(0, c, 0, c + n), a = klem((figY + 104) / RH, 0, 1); if (!a) return;
   for (const [q, k] of [[0, .62], [.35, .42], [.7, .13], [1, 0]]) v.addColorStop(q, `rgba(20,4,4,${(k * a).toFixed(3)})`); g.fillStyle = v; g.fillRect(-cx, c, W, n);
 }
 // elke kamer heeft een bordje met de tijd. Komt de kamer boven aan, dan groeit het en klimt het over de rand van het kader; daar blijft het hangen tot je verder zakt
@@ -304,11 +342,11 @@ function teken(t) {
   const a0 = ankerY(), hang = a0 - Math.min(24, figV * 1.6); voetOp = voetOp == null || kalm ? hang : voetOp + (hang - voetOp) * (1 - (voetOp > a0 ? .6 : .82) ** stap); const D = K1, heel = v => Math.round(v * D) / D; cam = figY - voetOp; const c = heel(cam); if (figDoel == DAK) camBegin = c;
   const cx = heel(W / 2), x0 = heel(cx - hw - 16) - cx; g.setTransform(D, 0, 0, D, 0, 0);
   // stralen achter het huis, van kleur verschietend per uur
-  const u = klem((figY - DAK) / RH, 0, BUITEN.length - 1.01), ui = Math.floor(u), bui = k => k > 15 && donker() ? "#0a0618" : BUITEN[k], kl = mengHex(bui(ui), bui(ui + 1), u - ui); g.fillStyle = kl; g.fillRect(0, 0, W, H); straal(g, cx, a0 - 100, Math.hypot(W, H), 20, "#14040455", kalm ? 0 : hoek += stap * (R ? .0012 : .0035));
+  const u = klem((figY + 104) / RH, 0, BUITEN.length - 1.01), ui = Math.floor(u), bui = k => k > 15 && donker() ? "#0a0618" : BUITEN[k], kl = mengHex(bui(ui), bui(ui + 1), u - ui); g.fillStyle = kl; g.fillRect(0, 0, W, H); straal(g, cx, a0 - 100, Math.hypot(W, H), 20, "#14040455", kalm ? 0 : hoek += stap * (R ? .0012 : .0035));
   const maatje = maatNu(t), hup = kalm || ligt ? 0 : Math.abs(Math.sin(maatje * Math.PI)); // op de maat van de muziek
   if (R && !kalm && !figV && Math.floor(maatje) != laatsteSlag) { laatsteSlag = Math.floor(maatje); const om = R.i > 19 ? 8 : R.i > 13 ? 16 : 0; if (om && !ligt && !donker() && laatsteSlag % om == 0) vuurwerk(R.i); }
   g.setTransform(D, 0, 0, D, cx * D, -c * D); const boven = c, onder = c + H;
-  if (boven < 60) g.drawImage(dak, -hw - 60, -200, dak.width / D, dak.height / D);
+  if (boven < 60) g.drawImage(dak, -hw - 60, DAK - 96, dak.width / D, dak.height / D);
   const f = Math.floor(t / 380) % 2;
   for (let i = Math.max(0, Math.floor(boven / RH)); i <= Math.min(UREN.length - 1, Math.floor(onder / RH)); i++) {
     const k = kamer(i), oy = i * RH, y0 = heel(oy - c) + c; g.drawImage(k.c, x0, y0, k.c.width / D, k.c.height / D); g.save(); venster(g, hw, oy); g.clip(); for (const a of k.anim) if (a.t != "kaars" || !k.voor) animeer(a, oy, t);
@@ -324,6 +362,7 @@ function teken(t) {
   // jij
   const dans = R && !figV && mood != "heet" ? feestNu(R.i) : 0, wie = S.look.wie == null ? { wie: Math.floor(t / 1100) % PERSONEN.length } : S.look, y = figY - hup * dans * 11;
   if (ligt) slaper({ look: wie, naam: S.naam }, 0, y - (R?.i == UREN.length - 1 ? 24 : 0), KF * .8, t);
+  else if (!R && S.look.wie == null) { popMaat = 0; tekenGroep(y, dakMaat, t); }
   else {
     g.fillStyle = "#0004"; if (!figV) { g.beginPath(); g.ellipse(0, figY, 46, 8, 0, 0, 7); g.fill(); }
     if (figV > 3) P.gr(0, y - 262, .9, () => { P.l("M-80 0L-16 96M80 0L16 96M-29 0L-8 92M29 0L8 92", INK, 2.5); P.s(PARA, "#e3170a", 3.5); P.in(PARA, () => { P.z("M-57 6C-57 -40 -30 -60 0 -60C-20 -50 -29 -30 -29 6ZM0 -60C20 -50 29 -30 29 6H0ZM57 6C57 -30 50 -44 30 -56H90V6Z", "#fff1d0"); }); P.l(PARA, INK, 3.5); }, Math.sin(t / 200) * .05);
@@ -387,19 +426,19 @@ function begin() {
   const profiel = gek ? `<div class="ik">
     <button id="b-kast" title="Kledingkast" aria-label="Kledingkast van ${esc(heet(ik()))}">${foto(S.look)}</button>
     ${verzameling()}
-    ${S.vast && !S.vers ? PROEF ? `<button class="knop proef" id="wissel">Wissel<small>test</small></button>` : "" : `<button class="knop" id="wissel">${S.los ? "Zet vast" : "Wissel"}</button>`}
+    ${S.vast && !S.vers ? PROEF ? `<button class="knop twee proef" id="wissel">Wissel<small>test</small></button>` : "" : `<button class="knop twee" id="wissel">${S.los ? "Zet vast" : "Wissel"}</button>`}
   </div>` : `<p>Zak per uur een verdieping dieper, verzamel gekke items en hou het vol tot 10 uur ’s ochtends.</p>`;
   const spelen = !gek ? `<button class="knop rood" id="wissel">Kies je vechter</button>`
     : hervat ? `<button class="knop rood" id="verder">Speel verder</button>`
     : `<button class="knop rood" id="start">Daar gaan we!</button>`;
-  const pronkkast = `<button class="knop" id="b-score">Pronkkast</button>`;
+  const pronkkast = `<button class="knop twee" id="b-score">Pronkkast</button>`;
   toon1(`${bericht ? `<p class="vraag">${bericht}</p>` : ""}${profiel}${spelen}
-    ${hervat ? `<div class="rij acties"><button class="knop" id="start">Speel opnieuw</button>${pronkkast}</div>` : pronkkast}`);
+    ${hervat ? `<div class="rij acties"><button class="knop twee" id="start">Speel opnieuw</button>${pronkkast}</div>` : pronkkast}`);
   vulKaarten(paneel); plaatsLogo(); K("wissel", () => kies());
   const mag = () => S.vast || S.los || (kies(), false); // eerst weten wie je bent
   // Een lopende ronde wis je niet per ongeluk.
   K("start", () => { if (!mag()) return; if (!S.run || !S.run.i) return nieuweRonde();
-    open("Opnieuw beginnen?", `<div class="pauze"><p>Je bent al bij ${uurNaam(S.run.i)}. Begin je opnieuw, dan ben je deze ronde kwijt. Je items blijven van jou.</p><button class="knop rood" id="o-nee">Speel verder</button><button class="knop" id="o-ja">Begin opnieuw</button></div>`);
+    open("Opnieuw beginnen?", `<div class="pauze"><p>Je bent al bij ${uurNaam(S.run.i)}. Begin je opnieuw, dan ben je deze ronde kwijt. Je items blijven van jou.</p><button class="knop rood" id="o-nee">Speel verder</button><button class="knop twee" id="o-ja">Begin opnieuw</button></div>`);
     K("o-nee", () => { sluit(); $("#verder").click(); }); K("o-ja", nieuweRonde); });
   K("verder", () => { if (!mag()) return; bericht = ""; R = S.run; figY = vloerY(R.i) - RH; voetOp = null; valNaar(); });
   K("b-kast", kast); K("b-score", () => scorebord());
@@ -411,7 +450,7 @@ function valNaar() { S.run = R; bewaar(); figDoel = vloerY(R.i); mood = ""; ligt
 function pauze() {
   if (R && vel.classList.contains("pauzevel")) return sluit(); // nog eens op de menuknop: verder spelen
   if (!R || !vel.hidden) return; geef("afstand"); vel.hidden = false; vel.className = "pauzevel"; paneel.hidden = true;
-  vel.innerHTML = `<div class="pauze" role="dialog" aria-label="Pauze"><h2>Pauze</h2><button class="knop rood" id="p-door">${S.run ? "Verder spelen" : "Terug"}</button><button class="knop" id="p-menu">Naar hoofdmenu</button></div>`;
+  vel.innerHTML = `<div class="pauze" role="dialog" aria-label="Pauze"><h2>Pauze</h2><button class="knop rood" id="p-door">${S.run ? "Verder spelen" : "Terug"}</button><button class="knop twee" id="p-menu">Naar hoofdmenu</button></div>`;
   K("p-door", sluit); K("p-menu", () => { R = null; bewaar(); sluit(); }); $("#p-door").focus({ preventScroll: true });
 }
 K("pauze", pauze); K("kastje", kast); K("b-menu", menukaart);
@@ -440,18 +479,18 @@ function kies(naKeuze = sluit) {
 function bevestig(k, naKeuze) {
   const al = bezet(k), look = { ...S.look, wie: k, eigen: [...S.look.eigen] }, naam = esc(heet({ look, naam: S.naam }));
   open(al ? "Ben jij dit?" : "Dit word jij", `<form class="papier vastzet" id="vastform">${foto(look)}<p class="vraag">${al ? `${naam} is al gekozen` : naam}</p><p>${al ? "Ben jij dat? Vul je pincode in en speel hier verder." : LIVE ? "Hierna is deze vechter van jou. Wisselen kan nog tot je je eerste uur hebt gespeeld. Kies een pincode van 4 cijfers, maar niet die van je bankpas." : "Hierna is deze vechter van jou. Wisselen kan nog tot je je eerste uur hebt gespeeld."}</p>
-    ${LIVE ? `<label class="sr" for="pin">Pincode van 4 cijfers</label><input type="text" id="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">` : ""}<p class="melding" role="status"></p><button class="knop rood" id="vastknop">${al ? "Dat ben ik" : "Dit ben ik"}</button><button type="button" class="knop" id="anders">Toch een ander</button></form>`);
+    ${LIVE ? `<label class="sr" for="pin">Pincode van 4 cijfers</label><input type="text" id="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000">` : ""}<p class="melding" role="status"></p><button class="knop rood" id="vastknop">${al ? "Dat ben ik" : "Dit ben ik"}</button><button type="button" class="knop twee" id="anders">Toch een ander</button></form>`);
   vulKaarten(vel); K("anders", () => kies(naKeuze)); const zeg = t => { const m = $("#vastform .melding"); if (m) m.textContent = t; };
   $("#vastform").onsubmit = async e => { e.preventDefault(); const klaar = () => { bewaar(); sfx("buit"); naKeuze(); }; if (!LIVE) { S.look = look; S.vast = S.vers = 1; return klaar(); }
     const pin = $("#pin").value.trim(), knop = $("#vastknop"); if (!/^\d{4}$/.test(pin)) { zeg("Vul vier cijfers in."); return $("#pin").focus(); } if (knop.disabled) return; knop.disabled = true; zeg("Even controleren...");
     const fout = await zetVast(look, pin); if (!fout) { bericht = al ? "Welkom terug! Je spullen staan klaar." : ""; return knop.isConnected ? klaar() : bewaar(); } if (!knop.isConnected) return; knop.disabled = false;
     if (fout == "pin" && !al) { bevestig(k, naKeuze); return zeg("Net gekozen door iemand anders."); }
     zeg({ pin: "Die pincode klopt niet.", wacht: "Te vaak geprobeerd. Wacht tien minuten.", vol: "De Pronkkast is vol.", heeftal: "Je hebt al een vechter. Ververs de pagina." }[fout] || "Geen verbinding. Probeer het nog een keer.");
-    if (fout == "lijn" && !al && !$("#alvast")) { $("#anders").insertAdjacentHTML("beforebegin", `<button type="button" class="knop" id="alvast">Speel alvast zonder live Pronkkast</button>`); K("alvast", () => { S.look = look; S.los = 1; klaar(); }); } };
+    if (fout == "lijn" && !al && !$("#alvast")) { $("#anders").insertAdjacentHTML("beforebegin", `<button type="button" class="knop twee" id="alvast">Speel alvast zonder live Pronkkast</button>`); K("alvast", () => { S.look = look; S.los = 1; klaar(); }); } };
 }
 const NAMEN = { versie: "Versie", huid: "Huid", haar: "Kapsel", kleur: "Haarkleur", gezicht: "Gezicht", outfit: "Outfit", hoofd: "Hoofd", attribuut: "In de hand", decor: "Decor", spreuk: "Lijfspreuk" };
 function maker(naKeuze) {
-  open("Maak je vechter", `<div class="kast"><div class="etalage" id="spiegel"></div><div class="binnen maak"><label for="mnaam"><b>Strijdnaam</b></label><input type="text" id="mnaam" maxlength="14" autocomplete="off" value="${esc(S.naam)}"><button class="knop" id="gok">Verras me</button><div id="keuzes"></div><p class="melding" role="status"></p><button class="knop rood" id="klaar">Klaar</button></div></div>`);
+  open("Maak je vechter", `<div class="kast"><div class="etalage" id="spiegel"></div><div class="binnen maak"><label for="mnaam"><b>Strijdnaam</b></label><input type="text" id="mnaam" maxlength="14" autocomplete="off" value="${esc(S.naam)}"><button class="knop twee" id="gok">Verras me</button><div id="keuzes"></div><p class="melding" role="status"></p><button class="knop rood" id="klaar">Klaar</button></div></div>`);
   const vul = () => { $("#spiegel").replaceChildren(portret({ wie: ZELF, eigen: S.look.eigen }, 420)); $("#keuzes").innerHTML = SLEUTELS.map((k, n) => `<div class="keuze"><b>${NAMEN[k]}</b><div>${OPTIES[k].map((o, i) => `<button class="knop ${S.look.eigen[n] == i ? "aan" : ""}" data-n="${n}" data-i="${i}">${o}</button>`).join("")}</div></div>`).join(""); $("#keuzes").querySelectorAll("button").forEach(b => b.onclick = () => { S.look.eigen[b.dataset.n] = +b.dataset.i; bewaar(); sfx("klik"); vul(); }); };
   vul(); $("#mnaam").oninput = e => { S.naam = e.target.value.trim(); bewaar(); }; K("gok", () => { S.look.eigen = SLEUTELS.map(k => Math.random() * OPTIES[k].length | 0); bewaar(); vul(); }); K("klaar", () => { if (S.naam.length < 2) { $("#vel .melding").textContent = "Vul eerst een strijdnaam in."; return $("#mnaam").focus(); } bevestig(ZELF, naKeuze); });
 }
@@ -499,7 +538,7 @@ function vraag(v) {
     const t = timer(vlucht ? 25 : 20, () => klaar(Math.random() * a.length | 0, true)); let mis = 0;
     kn.forEach((b, k) => b.onclick = () => { if (vlucht && mis < 3) { mis++; sfx("slok"); b.style.transform = `translate(${(Math.random() < .5 ? -1 : 1) * (30 + Math.random() * 50)}px,${-20 - Math.random() * 60}px) rotate(${Math.random() * 20 - 10}deg)`; b.textContent = ["Mis", "Bijna", "Net niet"][mis - 1]; setTimeout(() => { b.textContent = a[k][0]; b.style.transform = ""; }, 700); return; } klaar(k); });
   } else if (v.noem) {
-    toon1(`${TIJD}<p class="vraag">${esc(v.noem)}</p><form class="invoer"><label class="sr" for="antw">Jouw antwoord</label><input type="text" id="antw" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="40"><button class="knop">Zeg het</button></form><button class="knop" id="pas">Mijn hoofd is leeg</button>`);
+    toon1(`${TIJD}<p class="vraag">${esc(v.noem)}</p><form class="invoer"><label class="sr" for="antw">Jouw antwoord</label><input type="text" id="antw" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" maxlength="40" placeholder="Typ je antwoord"><button class="knop rood">Zeg het</button></form><button class="stil" id="pas">Mijn hoofd is leeg</button>`);
     const leeg = () => { t.stop(); uitslag({ basis: 60, tekst: "Een leeg hoofd is ook een hoofd." }); };
     const zeg = () => { const w = $("#antw").value.trim(); if (norm(w).length < 2) return false; const m = zoek(w, v.l), p = m ? Math.max(60, m.p) : 120, snel = snelheid(t); t.stop();
       uitslag({ basis: p, snel, zeld: p >= 200, tekst: `“${w}”. ` + (p >= 200 ? "De jury staat op de stoelen." : wissel(p >= 110 ? ["Daar wordt even stil van genoten.", "De jury knikt langzaam.", "Oh, dat is een mooie."] : ["Staat genoteerd.", "Daar heeft de jury ook zin in.", "Prima. Volgende gang."])[0]) }); return true; };
@@ -698,12 +737,12 @@ function einde() {
   const l = rang(), plek = l.findIndex(v => v.ik) + 1;
   // één volgend doel: eerst naar de helft van je verzameling, daarna een item dat je nog niet hebt, met hoe je eraan komt
   const n = aantalItems(S.bezit), mijl = [[20, "een kwart"], [40, "de helft"]].find(([m]) => n < m), nog = mijl && mijl[0] - n, mis = !mijl && wissel(ITEMS.filter(x => !S.bezit.includes(x.id) && x.id != "kabouter"))[0];
-  toon1(`<h2>Tien uur. Naar bed!</h2><p class="punten">${r.p} BLING</p><p class="klein">${!r.oud ? "Je eerste ronde zit erop." : r.p > r.oud ? `Nieuw record! Het was ${r.oud}.` : `Je record blijft ${r.oud}.`}${l.length > 1 ? ` Plek ${plek} van ${l.length}.` : ""} ${mijl ? `Nog ${nog} ${nog == 1 ? "item" : "items"} en je hebt ${mijl[1]}.` : mis ? "" : "Je collectie is compleet!"}</p>${mis ? `<p class="tip"><img src="${icon(mis.id, true)}" alt=""><span>Volgende buit: ${esc(/^\d/.test(mis.h) ? `speel ${mis.h}` : mis.h)}</span></p>` : ""}${r.nieuw.length ? `<div class="oogst">${[...r.nieuw].sort((a, b) => ITEM[b].q - ITEM[a].q).map(id => `<img class="${klasse(ITEM[id])}" src="${icon(id)}" alt="${esc(ITEM[id].n)}" title="${esc(ITEM[id].n)}">`).join("")}</div>` : ""}<button class="knop rood" id="nog">Nog een ronde</button><div class="rij"><button class="knop" id="e-kast">Kledingkast</button><button class="knop" id="bord">Pronkkast</button><button class="knop" id="weer">Hoofdmenu</button></div>`, "slot");
+  toon1(`<h2>Tien uur. Naar bed!</h2><p class="punten">${r.p} BLING</p><p class="klein">${!r.oud ? "Je eerste ronde zit erop." : r.p > r.oud ? `Nieuw record! Het was ${r.oud}.` : `Je record blijft ${r.oud}.`}${l.length > 1 ? ` Plek ${plek} van ${l.length}.` : ""} ${mijl ? `Nog ${nog} ${nog == 1 ? "item" : "items"} en je hebt ${mijl[1]}.` : mis ? "" : "Je collectie is compleet!"}</p>${mis ? `<p class="tip"><img src="${icon(mis.id, true)}" alt=""><span>Volgende buit: ${esc(/^\d/.test(mis.h) ? `speel ${mis.h}` : mis.h)}</span></p>` : ""}${r.nieuw.length ? `<div class="oogst">${[...r.nieuw].sort((a, b) => ITEM[b].q - ITEM[a].q).map(id => `<img class="${klasse(ITEM[id])}" src="${icon(id)}" alt="${esc(ITEM[id].n)}" title="${esc(ITEM[id].n)}">`).join("")}</div>` : ""}<button class="knop rood" id="nog">Nog een ronde</button><div class="rij"><button class="knop twee" id="e-kast">Kledingkast</button><button class="knop twee" id="bord">Pronkkast</button><button class="knop twee" id="weer">Hoofdmenu</button></div>`, "slot");
   K("bord", () => scorebord()); K("weer", () => begin()); K("e-kast", kast); K("nog", () => { begin(); nieuweRonde(); });
 }
 
 /* ---------- groot vel ---------- */
-function open(titel, html) { ruimPronkstukOp(); vel.className = ""; vel.hidden = false; vel.innerHTML = `<div class="binnen"><div class="velkop"><h2>${titel}</h2><button class="knop" id="dicht">Terug</button></div>${html}</div>`; vel.scrollTop = 0; K("dicht", sluit); $("#hud").hidden = true; paneel.hidden = true; }
+function open(titel, html) { ruimPronkstukOp(); vel.className = ""; vel.hidden = false; vel.innerHTML = `<div class="binnen"><div class="velkop"><h2>${titel}</h2><button class="knop twee" id="dicht">Terug</button></div>${html}</div>`; vel.scrollTop = 0; K("dicht", sluit); $("#hud").hidden = true; paneel.hidden = true; }
 function sluit() { ruimPronkstukOp(); vel.hidden = true; vel.innerHTML = ""; vel.className = ""; paneel.hidden = false; $("#hud").hidden = false; if (R) hud(); else begin(); }
 addEventListener("keydown", e => { if (e.key == "Escape") return vel.hidden ? pauze() : sluit(); if (vel.hidden && !paneel.classList.contains("wacht") && /^[1-4]$/.test(e.key) && document.activeElement?.tagName != "INPUT") paneel.querySelector(`[data-k="${e.key - 1}"]`)?.click(); });
 // een poppetje met gloed op een eigen doek, k = grootte

@@ -119,12 +119,14 @@ function bouwKamer(i, hw, k, aan) {
   return { c, anim, voor };
 }
 
-function bouwDak(hw, k) {
-  const c = mk((hw + 60) * 2 * k, 290 * k), g = c.getContext("2d"); g.scale(k, k); g.translate(hw + 60, 200); const p = pen(g, 1), b = hw + 40; // y 0 = bovenkant van de eerste kamer
-  p.b(62, -176, 54, 96, 2, "#c9502a", 3.5); for (let y = -160; y < -90; y += 16) p.b(y % 32 ? 68 : 84, y, 24, 9, 1, "#e07048", 1.5); p.s("M54 -164C48 -186 64 -192 76 -186C86 -196 104 -194 108 -186C126 -190 130 -170 122 -164Q88 -152 54 -164Z", "#fff", 3.5);
-  const dak = `M-70 -104H70L${b} 8H${-b}Z`; p.s(dak, "#a80d03", 3.5); p.in(dak, () => { for (let y = 0; y < 6; y++) for (let x = -Math.ceil(b / 36); x <= b / 36; x++) p.gr(x * 36 + (y % 2 ? 18 : 0), -100 + y * 20, 1, () => p.s("M-18 0V8Q0 26 18 8V0Z", (x + y) % 3 ? "#e3170a" : "#f0453a", 2.5)); });
+function bouwDak(hw, k, top, nok, mid) { // top = hoogte van de nok (onder nul), nok = halve breedte ervan, mid = het midden van de nok
+  const c = mk((hw + 60) * 2 * k, (186 - top) * k), g = c.getContext("2d"); g.scale(k, k); g.translate(hw + 60, 96 - top); const p = pen(g, 1), b = hw + 40; // y 0 = bovenkant van de eerste kamer
+  if (mid + nok + 52 < hw - 8) p.gr(mid + nok - 70, top + 104, 1, () => { p.b(62, -176, 54, 96, 2, "#c9502a", 3.5); for (let y = -160; y < -90; y += 16) p.b(y % 32 ? 68 : 84, y, 24, 9, 1, "#e07048", 1.5); p.s("M54 -164C48 -186 64 -192 76 -186C86 -196 104 -194 108 -186C126 -190 130 -170 122 -164Q88 -152 54 -164Z", "#fff", 3.5); });
+  const dak = `M${mid - nok} ${top}H${mid + nok}L${b} 8H${-b}Z`; p.s(dak, "#a80d03", 3.5); p.in(dak, () => { for (let y = 0; y * 20 < 20 - top; y++) for (let x = -Math.ceil(b / 36); x <= b / 36; x++) p.gr(x * 36 + (y % 2 ? 18 : 0), top + 4 + y * 20, 1, () => p.s("M-18 0V8Q0 26 18 8V0Z", (x + y) % 3 ? "#e3170a" : "#f0453a", 2.5)); });
   p.l(dak, INK, 3.5);
-  p.s("M-84 -98C-96 -118 -70 -126 -56 -116C-40 -128 -20 -124 -6 -116C10 -128 34 -126 46 -116C62 -128 96 -120 84 -98C88 -80 72 -78 66 -90C60 -66 44 -68 40 -88C30 -72 14 -76 10 -90C0 -66 -18 -70 -22 -88C-32 -76 -44 -78 -48 -90C-56 -70 -86 -74 -84 -98Z", "#fff", 3.5); p.l("M-70 -108Q-40 -116 -20 -110", "#cfe3f5", 4);
+  // sneeuw op de nok: bobbels erboven, druipers eronder
+  const n0 = Math.max(4, Math.round((nok + 14) / 26)), z = (nok + 14) * 2 / n0; let sn = `M${mid - nok - 14} ${top + 6}q-10 -20 6 -24`; for (let x = 0; x < n0; x++) sn += `q${z / 2 - (x ? 0 : 6) / 2} ${-13 - x % 3 * 4} ${z - (x ? 0 : 6) - (x == n0 - 1 ? 6 : 0)} 0`; sn += "q16 4 6 24"; for (let x = 0; x < n0; x++) sn += `q${-z * .1} ${x % 2 ? 26 : 14} ${-z / 2} ${x % 2 ? 24 : 13}t${-z / 2} ${x % 2 ? -24 : -13}`;
+  p.s(sn + "Z", "#fff", 3.5);
   let d = `M${-b - 10} 2Q${-b - 14} -14 ${-b + 8} -14H${b - 8}Q${b + 14} -14 ${b + 10} 2`; const n = Math.round(b / 22) * 2, s = (b * 2 + 20) / n; for (let j = 0; j < n; j++) d += `q${-s / 2} ${j % 3 ? 26 : 44} ${-s} 0`; p.s(d + "Z", "#fff", 3.5);
   return c;
 }
