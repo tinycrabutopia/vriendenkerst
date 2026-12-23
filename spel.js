@@ -202,8 +202,9 @@ const cv = $("#world"); let g = cv.getContext("2d"), P = pen(g, 1); // kamerBeel
 const logo = $("#logo"), kastje = $("#kastje");
 const logoDoek = logo.querySelector("canvas");
 let W, H, hw, schaal, K1, kamers = [], dak, cam = null, R = null; // R = lopende ronde, K1 = echte pixels per eenheid
-// zo scherp als het scherm van een telefoon aankan; is het toestel daar te traag voor, dan een stapje terug
-let scherp = 3, traag = 0, geteld = 0;
+// zo scherp als het scherm van een telefoon aankan; is het toestel daar echt te traag voor, dan een stapje terug.
+// Even haperen bij het laden of vallen telt niet mee: pas na drie trage metingen op rij gaat de scherpte omlaag
+let scherp = 3, traag = 0, geteld = 0, opRij = 0;
 let DAK = -104, nok = 70, nokX = 0, BALK = 68, KF = .58, KG = .43; // BALK = ruimte boven de kamer voor de klok en de knoppen, waar je op het dak staat, grootte van jou en van de gasten
 let figY = DAK, figDoel = DAK, figV = 0, voetOp = null, mood = "", deeltjes = [], ligt = false, knalt = null, valMax = 17; // valMax = hoe hard je hoogstens valt
 function maat() {
@@ -426,7 +427,7 @@ function klokken(c, boven, onder) {
 }
 function teken(t) {
   requestAnimationFrame(teken); if (t - vorig < 14 || !vel.hidden || groot) { if (!vel.hidden || groot) vorig = t; return; } const duur = t - vorig, stap = klem(duur / 33, .1, 30); vorig = t;
-  if (scherp > 2 && devicePixelRatio > 2 && duur < 250) { traag += duur > 40 ? 1 : 0; if (++geteld >= 90 && !figV) { if (traag > 45) { scherp = 2; maat(); } traag = geteld = 0; } }
+  if (scherp > 2 && devicePixelRatio > 2 && duur < 250 && !opening && !schuif && !figV) { traag += duur > 40 ? 1 : 0; if (++geteld >= 90) { opRij = traag > 45 ? opRij + 1 : 0; if (opRij > 2) { scherp = 2; maat(); } traag = geteld = 0; } }
   for (let e = stap; e > 0 && figY < figDoel; e--) { const q = Math.min(1, e); figV = Math.min(valMax, figV + valMax * .065 * q); figY = kalm ? figDoel : Math.min(figDoel, figY + figV * q); if (figY >= figDoel) { figV = 0; sfx("plof"); knal("PLOF!", "#fff1d0"); sneeuwpluim(0, figY, 18); } }
   // Het beeld zakt met je mee: je voeten blijven net boven het paneel. In de val hang je iets hoger, onder je parachute.
   if (R) schuif = null; // al begonnen terwijl het dak nog schoof
@@ -501,7 +502,8 @@ const K = (id, f) => { const e = document.getElementById(id); if (e) e.onclick =
 let bericht = "";
 const foto = (look, kl = "") => `<span class="plaatje ${kl}" data-look="${esc(JSON.stringify(look))}"></span>`;
 const kaart = (v, onder, kl = "", attr = "") => `<button class="vechter ${kl}" ${attr}>${foto(v.look)}<b>${esc(heet(v))}${echt(v) ? `<br>(${esc(echt(v))})` : ""}</b><span class="tekst">${onder}</span></button>`;
-const vulKaarten = el => el.querySelectorAll("[data-look]").forEach(e => { e.append(portret(JSON.parse(e.dataset.look), 300)); e.removeAttribute("data-look"); });
+// elk portret precies zo groot als het op dit scherm te zien is, zodat ook de grote kaarten scherp zijn
+const vulKaarten = el => el.querySelectorAll("[data-look]").forEach(e => { e.append(portret(JSON.parse(e.dataset.look), Math.round(klem((e.clientWidth || 150) * Math.min(3, Math.max(2, devicePixelRatio || 1)), 120, 900)))); e.removeAttribute("data-look"); });
 const spreukVan = l => PERSONEN[l.wie]?.s || OPTIES.spreuk[uiterlijk(l)[9]], kaartTekst = l => `“${esc(spreukVan(l))}”`;
 // De BLING-meter in de pagina. Nieuw verdiende sterren schitteren één keer: de eerste keer dat je je eigen meter ziet.
 let blingVan = 6, blingOp = 0;
