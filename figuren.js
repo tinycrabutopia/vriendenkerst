@@ -354,6 +354,22 @@ function tekenGrenzen(g) {
   return { links, boven, breedte: rechts - links + 1, hoogte: onder - boven + 1 };
 }
 // los item-icoon, uitgesneden
+/* De geheime dieren: je wachtwoord als je een vechter vastzet. Getekend in een vak van 100 bij 100.
+   In de Google Sheet staat het nummer van het dier bij Pincode: varken = 0001, koe = 0002, enzovoort. De volgorde dus niet veranderen. */
+const OOG = (p, x, y, r = 5) => { p.o(x, y, r, r * 1.2, "#140404", 0); p.o(x + r * .3, y - r * .45, r * .35, r * .35, "#fff", 0); };
+const GEHEIM = [
+  ["Varken", p => { p.s("M18 40L14 10L44 22ZM82 40L86 10L56 22Z", "#f58ab5"); p.o(50, 56, 38, 35, "#ffb9d3"); p.o(50, 66, 17, 13, "#f58ab5"); p.o(44, 66, 3, 5, INK, 0); p.o(56, 66, 3, 5, INK, 0); OOG(p, 32, 48); OOG(p, 68, 48); }],
+  ["Koe", p => { p.s("M26 26C14 22 12 12 16 4C22 12 28 14 38 16ZM74 26C86 22 88 12 84 4C78 12 72 14 62 16Z", "#ffe39a"); p.o(13, 40, 11, 8, "#fff"); p.o(87, 40, 11, 8, "#2b2b33"); p.s("M22 40C22 20 34 12 50 12S78 20 78 40L74 74H26Z", "#fff"); p.z("M52 14C70 14 77 24 77 40L75 56C62 58 52 44 52 14Z", "#2b2b33"); p.l("M22 40C22 20 34 12 50 12S78 20 78 40L74 74H26Z"); p.o(50, 76, 30, 18, "#ffb9d3"); p.o(39, 74, 4, 5, INK, 0); p.o(61, 74, 4, 5, INK, 0); OOG(p, 36, 42); p.o(65, 42, 8, 9, "#fff", 0); OOG(p, 65, 42); }],
+  ["Kikker", p => { p.o(27, 28, 18, 18, "#5fd12a"); p.o(73, 28, 18, 18, "#5fd12a"); p.s("M8 60C8 38 26 32 50 32S92 38 92 60S74 92 50 92S8 82 8 60Z", "#5fd12a"); p.z("M20 66C30 84 70 84 80 66C78 84 66 89 50 89S22 84 20 66Z", "#c9f59a"); p.o(27, 27, 11, 11, "#fff", 2.5); p.o(73, 27, 11, 11, "#fff", 2.5); OOG(p, 28, 28); OOG(p, 72, 28); p.l("M20 62Q50 86 80 62"); p.o(44, 50, 2, 2.5, INK, 0); p.o(56, 50, 2, 2.5, INK, 0); }],
+  ["Vos", p => { p.s("M12 46L12 6L42 26ZM88 46L88 6L58 26Z", "#f07a22"); p.z("M19 34L19 18L32 27ZM81 34L81 18L68 27Z", INK); p.s("M10 46C18 26 34 22 50 22S82 26 90 46C82 66 66 84 50 94C34 84 18 66 10 46Z", "#f07a22"); p.z("M14 51C28 50 42 58 50 72C58 58 72 50 86 51C78 67 64 82 50 91C36 82 22 67 14 51Z", "#fff"); p.l("M10 46C18 26 34 22 50 22S82 26 90 46C82 66 66 84 50 94C34 84 18 66 10 46Z"); p.o(50, 88, 7, 6, INK, 0); OOG(p, 34, 48); OOG(p, 66, 48); }],
+  ["Uil", p => { p.s("M14 8L40 20H60L86 8C90 34 92 50 88 66C82 86 66 94 50 94S18 86 12 66C8 50 10 34 14 8Z", "#a5672f"); p.z("M28 68C34 62 66 62 72 68C70 84 60 91 50 91S30 84 28 68Z", "#f2cf9a"); p.l("M38 76L43 81L48 76M52 76L57 81L62 76", "#a5672f", 3); p.o(32, 44, 18, 18, "#ffd000"); p.o(68, 44, 18, 18, "#ffd000"); OOG(p, 33, 44, 8); OOG(p, 67, 44, 8); p.s("M43 54H57L50 68Z", "#ff7a00", 2.5); }],
+  ["Schaap", p => { p.o(17, 50, 13, 8, "#4b3a44"); p.o(83, 50, 13, 8, "#4b3a44"); p.s("M28 40C28 60 32 92 50 92S72 60 72 40Z", "#4b3a44"); p.s("M24 46C10 44 12 26 26 26C24 10 42 6 50 14C58 6 76 10 74 26C88 26 90 44 76 46C70 54 60 50 58 46C54 52 46 52 42 46C40 50 30 54 24 46Z", "#fff"); p.o(40, 62, 6.5, 7.5, "#fff", 0); p.o(60, 62, 6.5, 7.5, "#fff", 0); OOG(p, 41, 63, 3.8); OOG(p, 59, 63, 3.8); p.l("M45 80Q50 84 55 80", "#ffb9d3", 3); }],
+  ["Panda", p => { p.o(20, 22, 14, 14, "#2b2b33"); p.o(80, 22, 14, 14, "#2b2b33"); p.o(50, 54, 41, 38, "#fff"); p.gr(32, 52, 1, () => p.o(0, 0, 10, 14, "#2b2b33", 0), .45); p.gr(68, 52, 1, () => p.o(0, 0, 10, 14, "#2b2b33", 0), -.45); p.o(34, 50, 4, 4.5, "#fff", 0); p.o(66, 50, 4, 4.5, "#fff", 0); p.o(50, 67, 7, 5, INK, 0); p.l("M50 71V76M40 76Q45 82 50 76Q55 82 60 76"); }],
+  ["Olifant", p => { p.o(18, 42, 17, 26, "#8aa0b8"); p.o(82, 42, 17, 26, "#8aa0b8"); p.o(18, 43, 9, 16, "#ffb9d3", 0); p.o(82, 43, 9, 16, "#ffb9d3", 0); p.s("M22 42C22 20 34 12 50 12S78 20 78 42C78 56 70 64 62 66V80C62 92 72 90 74 82L82 85C80 98 66 100 58 96C46 92 42 84 40 66C30 64 22 56 22 42Z", "#a9bdd2"); p.l("M43 76H61M46 85L62 83", "#7186a0", 2.5); OOG(p, 36, 42); OOG(p, 64, 42); }]
+];
+const dierBeeld = [];
+const dier = i => { if (!dierBeeld[i]) { const o = mk(208, 208), g = o.getContext("2d"); g.scale(2, 2); g.translate(2, 2); GEHEIM[i][1](pen(g)); dierBeeld[i] = o.toDataURL(); } return dierBeeld[i]; };
+
 const iconen = {}, klem1 = (v, a, b) => Math.max(a, Math.min(b, v));
 function icon(id, donker) {
   const k = id + (donker ? 1 : 0); if (iconen[k]) return iconen[k];
