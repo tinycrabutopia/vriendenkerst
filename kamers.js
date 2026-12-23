@@ -33,6 +33,7 @@ const KAMER = [
   { m: ["#eaffd0", "#8fd65a", "#2f8a4a"], v: "#a8541c", l: "ochtend", d: (r, b) => { r.raam(-.6, 92); r.schilderij(.6, 92); r.flessen(-.66); if (b) r.cadeaus(.76); } },
   { m: ["#fffbe8", "#ffe08a", "#ffab3a"], v: "#c9813c", l: "ochtend", d: (r, b) => { r.raam(.6, 92); r.stapelbed(-.66); if (b) r.speelgoed(.78); r.matras(); } }
 ];
+const DROOM = ["poot", "spruit", "bier", "kip", "zuurstok", "peper"]; // wat er om middernacht rondzweeft
 // 01:00 zodra het licht weer aan is
 const LICHTAAN = { m: ["#fff4b0", "#ffb01f", "#b3205a"], v: "#5a1238", l: "nacht", ster: 1, d: r => { r.disco(0); r.plank(-.62, 104, ""); r.plank(.62, 104, ""); } };
 // achtergrond buiten het huis, van dak tot kelder
@@ -106,7 +107,7 @@ function bouwKamer(i, hw, k, aan) {
     kapstok(x, y) { zet(x, y, () => { p.b(-72, -14, 144, 14, 4, "#c9813c", 3.5);["#e3170a", "#2f7de0", "#ffb400", "#128a4a"].forEach((kl, j) => { const s = -51 + j * 34, h = 104 + j % 2 * 18; p.o(s, -4, 4, 4, "#ffd000", 2); p.s(`M${s - 9} 4H${s + 9}L${s + 21} 26V${h}H${s - 21}V26Z`, kl, 3); p.z(`M${s + 8} 10L${s + 19} 28V${h - 2}H${s + 8}Z`, "#000", .2); p.l(`M${s} 8V${h}`, INK, 2.5); }); }); },
     schoenen(x) { zet(x, FL + 14, () => { for (let j = 0; j < 3; j++) p.gr(-46 + j * 44, 0, 1, () => { p.s("M-16 0V-22H-2C0 -12 18 -14 20 0Z", ["#e3170a", "#8a4a1e", "#2f7de0"][j], 3); p.l("M-14 -2H18", "#fff1d0", 3.5); }); }); },
     deur(x) { zet(x, FL + 6, () => { p.b(-52, -206, 104, 206, 4, "#fff1d0", 3.5); p.b(-41, -194, 82, 194, 2, "#128a4a", 3.5); for (const [a, b, h] of [[-32, -70, 56], [5, -70, 56]]) p.b(a, b, 28, h, 2, "#0f6b30", 2.5); for (let j = 0; j < 12; j++) { const a = j * .5236; p.o(Math.cos(a) * 24, -138 + Math.sin(a) * 24, 10, 10, j % 2 ? "#5fbf5a" : "#1f9a48", 2.5); if (j % 3 == 0) bol(p, Math.cos(a) * 24, -138 + Math.sin(a) * 24, 5, "#e3170a", 1.5); } p.s("M0 -108L-18 -118V-98ZM0 -108L18 -118V-98Z", "#e3170a", 2.5); p.o(30, -92, 6, 6, "#ffd000", 2.5); }); },
-    droom() { ["poot", "spruit", "bier", "kip", "zuurstok", "peper"].forEach((id, n) => anim.push({ t: "zweef", x: X([-.62, -.8, .64, .82, .5, -.42][n]), y: [110, 200, 120, 210, 60, 58][n] * RH / 340, id, n })); },
+    droom() { DROOM.forEach((id, n) => anim.push({ t: "zweef", x: X([-.62, -.8, .64, .82, .5, -.42][n]), y: [110, 200, 120, 210, 60, 58][n] * RH / 340, id, n })); },
     matras() { zet(0, VOET + 6, () => { p.b(-104, -20, 208, 22, 8, "#fff", 3.5); p.b(-40, -22, 146, 24, 8, "#e3170a", 3.5); p.l("M-20 -10H90", "#ff7a6a", 4); p.b(-104, -32, 58, 22, 10, "#d9f4ff", 3); }); }
   };
   const af = (RH - 340) * .4; for (const n of ["raam", "plank", "klok", "bordje", "schilderij", "briefje", "kapstok", "pepers"]) { const f = r[n]; r[n] = (x, y, ...a) => f(x, y + af, ...a); }

@@ -21,7 +21,7 @@ function pen(g, dik = 1) {
   }; return p;
 }
 // de gouden pen: tekent hetzelfde, maar zet elke kleur om naar een goudtint die net zo licht of donker is
-const GOUDTINT = [[0, 110, 66, 0], [.25, 196, 128, 0], [.5, 245, 180, 10], [.75, 255, 214, 60], [1, 255, 248, 214]], goudKleur = {};
+const GOUDTINT = [[0, 158, 90, 0], [.25, 218, 138, 0], [.5, 248, 176, 0], [.75, 255, 200, 20], [1, 255, 233, 110]], goudKleur = {};
 const goud = c => {
   if (typeof c != "string" || c[0] != "#" || c == INK) return c; if (goudKleur[c]) return goudKleur[c];
   const x = c.length < 6 ? [...c.slice(1)].map(k => k + k) : c.slice(1).match(/../g), [R, G, B] = x.map(k => parseInt(k, 16)), l = (R * .3 + G * .59 + B * .11) / 255; if (l < .06) return goudKleur[c] = c; // pupillen en lijnen blijven donker
@@ -40,9 +40,9 @@ const haakvlak = (p, vorm, banen, x0, y0, x1, y1, w = 3) => { const h = (y1 - y0
 
 /* ---------- basis van een poppetje ---------- */
 const OPTIES = {
-  versie: ["Man", "Vrouw"], huid: ["Licht", "Warm", "Getint", "Donker"], haar: ["Klassiek", "Krullen", "Hanenkam", "Knot", "Kaal"], kleur: ["Bruin", "Zwart", "Blond", "Rood", "Roze", "Blauw"],
-  gezicht: ["Stoer", "Nerveus", "Gek", "Huilend", "Vuurspuwer", "Cool"], outfit: ["Brandweer", "Chef", "Superheld", "Astronaut", "Piraat", "Gifpak", "Smoking"],
-  hoofd: ["Bij outfit", "Geen", "Brandweerhelm", "Koksmuts", "Duivelshoorns", "Kroon", "Cowboyhoed", "Sombrero", "Aureool"], attribuut: ["Melkspuit", "Blusser", "Ventilator", "Reuzenpeper", "IJsje", "Melkpak", "Beker", "Drietand"],
+  versie: ["Man", "Vrouw"], huid: ["Licht", "Warm", "Getint", "Donker"], haar: ["Klassiek", "Krullen", "Hanenkam", "Knot", "Kaal", "Kalend met plukje"], kleur: ["Bruin", "Zwart", "Blond", "Rood", "Roze", "Blauw"],
+  gezicht: ["Stoer", "Nerveus", "Gek", "Huilend", "Vuurspuwer", "Cool", "Gele bril"], outfit: ["Brandweer", "Chef", "Superheld", "Astronaut", "Piraat", "Gifpak", "Smoking", "Hip shirt"],
+  hoofd: ["Bij outfit", "Geen", "Brandweerhelm", "Koksmuts", "Duivelshoorns", "Kroon", "Cowboyhoed", "Sombrero", "Aureool"], attribuut: ["Melkspuit", "Blusser", "Ventilator", "Reuzenpeper", "IJsje", "Melkpak", "Beker", "Drietand", "Pak yoghurt"],
   decor: ["Vuur", "Lava", "IJskoud", "Gifgroen", "Nachtclub"], spreuk: ["Ik voel niks.", "Breng maar op!", "Mama, help.", "Ik proef alleen.", "Winnen of huilen.", "Melk is voor watjes.", "Ik ben hier voor de prijs.", "Dit was niet mijn idee."]
 };
 const SLEUTELS = Object.keys(OPTIES);
@@ -58,7 +58,8 @@ const OUTFIT = [
   { c: "#eef2f7", d: "#b9c4d4", br: "#b9c4d4", t: p => { p.s("M76 172Q112 206 148 172L158 184Q112 226 66 184Z", "#8d9bb0"); p.b(86, 218, 52, 34, 6, "#3b4658"); p.o(98, 230, 5, 5, "#ff3b30", 0); p.o(112, 230, 5, 5, "#ffd000", 0); p.o(126, 230, 5, 5, "#5fd12a", 0); p.b(94, 240, 36, 6, 3, "#8fdcff", 0); } },
   { c: "#7a1f2b", d: "#4e0f18", br: "#2b2b33", t: p => { p.s("M94 176L112 232L130 176Q112 190 94 176Z", "#fdfaf4"); p.l("M94 176L112 232L130 176", INK, 3); p.l("M58 200L170 268", INK, 14); p.l("M58 200L170 268", "#c99a2e", 7); p.b(100, 228, 22, 20, 4, "#ffd000"); for (const y of [212, 230]) p.o(150, y, 4, 4, "#ffd000", 1.5); } },
   { c: "#ffd500", d: "#cfa400", br: "#cfa400", t: p => { p.l("M112 192V290", INK, 4); p.l("M112 192V290", "#9a9aa0", 2); p.o(82, 228, 15, 15, INK, 0); p.o(82, 228, 4.5, 4.5, "#ffd500", 0); for (let i = 0; i < 3; i++) p.gr(82, 228, .88, () => p.z("M0 -7L-8 -15Q0 -19 8 -15Z", "#ffd500"), i * 2.094); } },
-  { c: "#2b2b33", d: "#15151b", br: "#15151b", t: p => { p.s("M90 172L112 236L134 172Q112 188 90 172Z", "#fff"); p.s("M90 172L112 236L76 204L86 198L76 186ZM134 172L112 236L148 204L138 198L148 186Z", "#15151b", 2); p.s("M112 190L92 180V200ZM112 190L132 180V200Z", "#e3170a", 2.5); p.o(112, 190, 5, 6, "#e3170a", 2); vlam(p, 146, 226, .6); } }
+  { c: "#2b2b33", d: "#15151b", br: "#15151b", t: p => { p.s("M90 172L112 236L134 172Q112 188 90 172Z", "#fff"); p.s("M90 172L112 236L76 204L86 198L76 186ZM134 172L112 236L148 204L138 198L148 186Z", "#15151b", 2); p.s("M112 190L92 180V200ZM112 190L132 180V200Z", "#e3170a", 2.5); p.o(112, 190, 5, 6, "#e3170a", 2); vlam(p, 146, 226, .6); } },
+  { c: "#12a5a0", d: "#0b7a78", br: "#34508c", kort: 1, t: p => { for (const [x, y, a] of [[70, 208, -.5], [88, 250, .4], [140, 268, -.3], [154, 214, .6], [64, 280, .9]]) p.gr(x, y, 1, () => { p.z("M0 14C-14 6 -14 -8 0 -16C14 -8 14 6 0 14Z", "#ffd000"); p.l("M0 12V-10M0 2L-6 -4M0 2L6 -4", "#0b7a78", 1.8); }, a); for (const [x, y] of [[92, 222], [66, 238], [138, 236], [160, 246], [108, 274], [92, 284]]) { p.o(x, y, 6, 6, "#ff5fa7", 0); p.o(x, y, 2.2, 2.2, "#fff1d0", 0); } p.s("M92 172L113 214L132 172Q112 190 92 172Z", "#fff"); p.l("M113 214V292", INK, 2.5); for (const y of [230, 250, 270]) p.o(119, y, 2.6, 2.6, "#fff1d0", 1.2); p.s("M92 170L76 184L90 206L113 214Z", "#19bdb7", 2.5); p.s("M132 170L148 184L136 206L113 214Z", "#19bdb7", 2.5); } }
 ];
 // eigen hoofddeksels, zelfde volgorde als OPTIES.hoofd
 const HOED = [null, null,
@@ -79,8 +80,12 @@ const ATTR = [
   [26, p => { p.s("M188 172L204 250L220 172Z", "#e0a456"); p.l("M193 186L212 206M214 186L197 208", "#9a5a2a", 2); p.o(204, 156, 25, 22, "#ff9fce"); p.o(204, 132, 21, 20, "#fff1d0"); p.o(204, 108, 17, 17, "#8fdcff"); p.o(206, 90, 7, 7, "#e3170a", 2); p.l("M196 126q4-8 12-8", "#fff", 4); }],
   [44, p => { p.s("M182 148L194 128H214L226 148V250H182Z", "#fdfaf4"); p.z("M214 130L225 148V248H214Z", "#d8d2c8"); p.s("M182 164H226V200H182Z", "#2663d9", 2); p.t("MELK", 204, 183, 18, "#fff"); p.b(194, 120, 20, 9, 2, "#e3170a"); }],
   [18, (p, f) => { p.s("M176 120H232C232 156 220 172 204 172S176 156 176 120Z", "#ffd000"); for (const [c, w] of [[INK, 9], ["#ffd000", 4]]) p.l("M177 130C160 130 164 156 186 156M231 130C248 130 244 156 222 156", c, w); p.b(198, 170, 12, 66, 3, "#e0a800"); p.b(184, 234, 40, 16, 3, "#7a4f12"); p.l("M188 130Q188 150 196 160", "#fff", 5); vlam(p, 207, 142, .6, f); }],
-  [12, p => { p.b(198, 96, 10, 164, 4, "#8d1a1a", 3); p.s("M172 62L184 80V100Q184 108 196 108V72L203 52L210 72V108Q222 108 222 100V80L234 62V104Q232 122 210 122H196Q174 122 172 104Z", "#e3170a"); p.l("M203 66V108", "#ff8a7a", 3); }]
+  [12, p => { p.b(198, 96, 10, 164, 4, "#8d1a1a", 3); p.s("M172 62L184 80V100Q184 108 196 108V72L203 52L210 72V108Q222 108 222 100V80L234 62V104Q232 122 210 122H196Q174 122 172 104Z", "#e3170a"); p.l("M203 66V108", "#ff8a7a", 3); }],
+  [48, p => { p.b(186, 96, 36, 13, 2, "#ff9fce"); p.s("M179 134L187 108H221L229 134Z", "#fff"); p.l("M188 130L204 112L220 130", "#d8d2c8", 2.5); p.b(179, 134, 50, 116, 2, "#fff"); p.z("M219 136H227.500V248H219Z", "#d8d2c8"); p.s("M179 140H229V164Q216 172 204 164T179 166Z", "#ff5fa7", 2); p.t("YOGHURT", 204, 153, 13.5, "#fff"); p.s("M204 197C193 191 190 181 196 177Q204 172 212 177C218 181 215 191 204 197Z", "#e3170a", 2); p.z("M196 177L204 180L212 177L206 173L204 169L202 173Z", "#2b8a3e"); }]
 ];
+
+// de gele bril van Tom Sjalom: je kijkt zo door de glazen heen
+const GELEBRIL = p => { const glas = "M72 91H107Q109 118 90 118T72 91ZM117 91H152Q153 118 134 118T117 91Z"; p.z(glas, "#ffd800", .3); p.l("M71 94L63 98M153 94L161 98M106 95Q112 90 118 95", INK, 7); p.l(glas, INK, 8); p.l(glas, "#ffd000", 4); p.l("M106 95Q112 90 118 95", "#ffd000", 3); p.l("M99 97L102 102M144 97L147 102", "#fff", 2.5); };
 
 /* ---------- items om te verzamelen ----------
    s slot, n naam, q zeldzaamheid 1-3, h hoe je hem krijgt, d tekenfunctie(pen, frame)
@@ -189,7 +194,11 @@ const ITEMS = [
     const arm = [[-26, -58], [-15, -30], [-2, -4], [12, 22], [24, 52]]; for (const [c, w] of [[INK, 17], ["#b980ee", 11]]) for (const [i, [a, b]] of arm.entries()) { const z = (i + f) % 2 ? 5 : -5; p.l(`M${a} -44C${a + z} -24 ${b - z} -26 ${b} -10Q${b + (b < 0 ? -10 : 10)} -2 ${b + (b < 0 ? -12 : 12)} -14`, c, w); }
     p.gr(0, f * 2, 1, () => { haakvlak(p, "M-40 -76C-42 -112 -22 -126 0 -126S42 -112 40 -76C38 -46 20 -36 0 -36S-38 -46 -40 -76Z", ["#d3a6ff", "#b980ee", "#b980ee", "#a066dc"], -44, -128, 44, -34, 3.5);
       p.o(-14, -80, 10, 12, "#fff", 2.5); p.o(14, -80, 10, 12, "#fff", 2.5); p.o(-12, -78, 5, 6, "#140404", 0); p.o(12, -78, 5, 6, "#140404", 0); p.o(-26, -64, 6, 4, "#ff5fa7", 0); p.o(26, -64, 6, 4, "#ff5fa7", 0); p.l("M-7 -62Q0 -54 7 -62", INK, 3);
-      p.s("M-26 -114C-20 -146 12 -156 34 -142L28 -130Q28 -122 26 -114Q0 -126 -26 -114Z", "#e3170a"); p.b(-30, -120, 60, 13, 6, "#fff", 3); p.o(36, -138, 9, 9, "#fff"); }); } }
+      p.s("M-26 -114C-20 -146 12 -156 34 -142L28 -130Q28 -122 26 -114Q0 -126 -26 -114Z", "#e3170a"); p.b(-30, -120, 60, 13, 6, "#fff", 3); p.o(36, -138, 9, 9, "#fff"); }); } },
+  // uniek: alleen te winnen in de bonusgame met Tom Sjalom, zie BONUS in inhoud.js. Hier bestaat geen gouden versie van
+  { id: "tomyoghurt", s: "hand", n: "Toms pak yoghurt", q: 2, uniek: 1, h: "Gooi Tom Sjalom raak om 16:55", v: ATTR[8][0], d: ATTR[8][1] },
+  { id: "tombril", s: "gezicht", n: "Toms gele bril", q: 3, uniek: 1, h: "Gooi Tom Sjalom raak om 16:55", bril: 1, d: GELEBRIL },
+  { id: "tomoutfit", s: "lijf", n: "Toms legendarische outfit", q: 4, uniek: 1, h: "Gooi Tom Sjalom raak om 16:55", c: OUTFIT[7].c, sch: OUTFIT[7].d, br: OUTFIT[7].br, kort: 1, d: OUTFIT[7].t }
 ];
 const BEZIT_START = ["muts", "shirt"];
 const UURBUIT = { "10:00": ["mok", "lees"], "11:00": ["piek", "boom"], "12:00": ["koks", "kiphoed"], "13:00": ["vergiet", "spruit"], "14:00": ["bier", "kat"], "15:00": ["rendiertrui", "snor"], "16:00": ["kroon", "smoking"], "17:00": ["lepel", "sneeuwtrui"], "18:00": ["poot", "schort"], "19:00": ["peper", "vlam"], "20:00": ["bitterbal", "badjas"], "21:00": ["pyjama", "wekker"], "22:00": ["zon", "lamp"], "23:00": ["ster", "wijn"], "00:00": ["lichtjes", "halo"], "01:00": ["slaap", "rendier"], "02:00": ["boa"], "03:00": ["glow"], "04:00": ["pannetje"], "05:00": ["hartbril"], "06:00": ["vogel"], "07:00": ["oorwarm"], "08:00": ["croissant"], "09:00": ["zwabber"], slot: ["doorzet"] };
@@ -197,9 +206,9 @@ const ITEM = Object.fromEntries(ITEMS.map((x, i) => [x.id, Object.assign(x, { i 
 for (const [u, l] of Object.entries(UURBUIT)) l.forEach((id, k) => ITEM[id].h ||= k ? `Doe het goed om ${u}` : u);
 ITEMS.forEach(x => { if (x.haak) x.h = "Vang de bol wol van Michelle"; });
 /* Gouden uitvoeringen: zijn de gewone items op, dan krijg je ze in goud. Ze staan wel in ITEM, maar niet in ITEMS,
-   dus je verzameling blijft uit 80 items bestaan. De code is "g-" plus die van het gewone item */
+   dus je verzameling blijft uit 83 items bestaan. De code is "g-" plus die van het gewone item */
 const GOUDNAAM = { shirt: "Gouden shirt", peper: "Gouden peper", neus: "Gouden neus", doos: "Ingepakt in goud", vuur: "Gouden vlammen op je hoofd", kerstpak: "Gouden kerstmanpak", rendier: "Gouden rendier", drie: "Gouden 3D-bril", halo: "Gouden aureool (onverdiend)" };
-for (const x of ITEMS) if (!/^Gouden|^Kroon van/.test(x.n)) ITEM["g-" + x.id] = { ...x, id: "g-" + x.id, goud: 1, n: GOUDNAAM[x.id] || (x.haak ? x.n + " van gouddraad" : "Gouden " + x.n[0].toLowerCase() + x.n.slice(1)), c: x.c && goud(x.c), sch: x.sch && goud(x.sch), br: x.br && goud(x.br), d: (p, f) => x.d(goudpen(p), f) };
+for (const x of ITEMS) if (!x.uniek && !/^Gouden|^Kroon van/.test(x.n)) ITEM["g-" + x.id] = { ...x, id: "g-" + x.id, goud: 1, n: GOUDNAAM[x.id] || (x.haak ? x.n + " van gouddraad" : "Gouden " + x.n[0].toLowerCase() + x.n.slice(1)), c: x.c && goud(x.c), sch: x.sch && goud(x.sch), br: x.br && goud(x.br), d: (p, f) => x.d(goudpen(p), f) };
 const gewoon = id => id?.replace(/^g-/, ""), aantalGoud = l => (l || []).filter(id => ITEM[id]?.goud).length, aantalItems = l => (l || []).length - aantalGoud(l);
 const SLOTS = [["hoofd", "Hoofd"], ["gezicht", "Gezicht"], ["lijf", "Outfit"], ["hand", "Attribuut"], ["maatje", "Buddy"]];
 
@@ -236,14 +245,18 @@ function aura(g, lv, t = 0) {
 /* ---------- een poppetje tekenen ----------
    l = { wie, eigen, hoofd, gezicht, lijf, hand, maatje }; een leeg slot betekent: de eigen spullen van dit personage */
 const uiterlijk = l => PERSONEN[l.wie]?.u || l.eigen || [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+// De gekozen achtergrond (look.decor): 1 tot en met 25 is een kamer uit het spel, vanaf 31 een kleur uit DECOR, anders je eigen kleur.
+const KLEUR0 = 31, isDecor = d => d >= 1 && d <= KAMER.length || d >= KLEUR0 && d < KLEUR0 + DECOR.length;
+const kamerVan = l => l.decor >= 1 && l.decor <= KAMER.length ? l.decor - 1 : -1, kleurVan = l => DECOR[l.decor - KLEUR0] || DECOR[uiterlijk(l)[8]];
 const TORSO = "M34 262C36 214 52 184 92 172Q112 190 132 172C172 184 188 214 190 262Z";
 const LIJF = "M56 284C60 250 54 236 46 218C52 194 70 180 92 172Q112 190 132 172C154 180 172 194 178 218C170 236 164 250 168 284Q112 296 56 284Z";
 const DOOS = "M44 190L92 176Q112 190 132 176L180 190V286H44Z";
 
+const FONKEL = [["hoofd", 146, 6, 2], ["gezicht", 156, 92, 1.4], ["lijf", 76, 206, 1.8], ["lijf", 136, 262, 1.2], ["hand", 226, 128, 1.9]];
 function figuur(p, l, f = 0, mood = "", buste = false) {
   const [ver, hd, st, kl, gz, ou, ho, at] = uiterlijk(l), vrouw = ver == 1, it = s => ITEM[l[s]], heet = mood == "heet";
   const [skin, shade] = heet ? ["#f4694f", "#c23a2c"] : HUID[hd], [hair, shine] = HAAR[kl], bril = it("gezicht")?.bril, hoed = it("hoofd");
-  const pak = it("lijf") ? { c: it("lijf").c, d: it("lijf").sch, br: it("lijf").br, t: it("lijf").d, doos: it("lijf").doos } : OUTFIT[ou];
+  const pak = it("lijf") ? { c: it("lijf").c, d: it("lijf").sch, br: it("lijf").br, t: it("lijf").d, doos: it("lijf").doos, kort: it("lijf").kort } : OUTFIT[ou];
   const eigenHoed = ho || [2, 3, 0, 0, 6, 0, 0][ou], wapper = f * 6;
 
   // achter het lijf: cape en lang haar
@@ -261,7 +274,7 @@ function figuur(p, l, f = 0, mood = "", buste = false) {
   // nek en lijf
   p.s("M94 140V178Q112 192 130 178V140Z", skin); p.z("M95.5 150Q112 172 128.5 150V163Q112 182 95.5 163Z", shade);
   const vorm = pak.doos ? DOOS : buste ? TORSO : LIJF;
-  if (!buste) { p.s("M66 184C38 196 24 230 24 262L52 268C54 246 62 230 78 216Z", pak.c); p.o(38, 272, 15, 14, skin); }
+  if (!buste) { p.s("M66 184C38 196 24 230 24 262L52 268C54 246 62 230 78 216Z", pak.kort ? skin : pak.c); p.o(38, 272, 15, 14, skin); if (pak.kort) { p.z("M27 249L51.500 252L50 273L27 273Z", skin); p.s("M66 184C46 192 32 212 26 236L58 244C62 232 68 224 78 216Z", pak.c); } }
   if (buste && pak.doos) p.s(TORSO, pak.c);
   p.s(vorm, pak.c);
   p.in(vorm, () => { p.z("M30 296V190H70C62 214 60 240 64 296Z", pak.d); p.z("M196 296V190H154C162 214 164 240 160 296Z", pak.d); pak.t(p, f); });
@@ -280,26 +293,33 @@ function figuur(p, l, f = 0, mood = "", buste = false) {
   if (st == 1) for (const [x, y] of [[72, 66], [88, 48], [110, 42], [132, 46], [152, 64], [96, 62], [124, 60]]) { p.o(x, y, 17, 16, hair, 2.5); p.l(`M${x - 7} ${y - 4}q7-8 14 0`, shine, 3); }
   if (st == 2) { p.z("M66 88C64 58 84 44 112 44S160 58 158 88C146 64 130 58 112 58S78 64 66 88Z", hair, .35); if (!hoed) { p.s("M92 62L84 30L100 36L100 4L114 24L130 0L130 32L148 24L134 62Q114 50 92 62Z", hair); p.l("M104 48L106 24M120 46L126 18", shine, 4); } }
   if (st == 4) p.l("M84 62Q94 50 110 48", "#fff", 6);
+  if (st == 5) { // kaal bovenop, nog wat haar boven de oren en een mooi plukje aan de voorkant
+    p.s("M64 102C54 88 57 70 70 60C75 72 74 86 69 100Z", hair, 2.5); p.s("M160 102C170 88 167 70 154 60C149 72 150 86 155 100Z", hair, 2.5); p.l("M78 62Q83 54 91 50", "#fff", 5);
+    if (!hoed) { p.s("M96 62C86 46 94 28 110 27C120 13 145 17 146 34C140 29 133 31 132 36C142 38 142 52 130 60C128 53 122 51 117 60C113 52 104 52 96 62Z", hair); p.l("M102 46C104 36 114 34 122 30M118 46C122 42 126 42 130 44", shine, 4); }
+  }
 
   it("gezicht")?.d(p, f);
   if (hoed) hoed.d(p, f); else HOED[eigenHoed]?.(p, f);
 
   // rechterarm, attribuut en de vuist eromheen
-  p.s(buste ? "M146 238C160 246 176 240 188 214L220 226C212 256 190 274 150 266Z" : "M150 184C176 192 184 208 184 222L188 214L220 226C214 256 190 276 164 266C150 258 156 232 150 206Z", pak.c); p.l("M187 217L218 229", pak.d, 9);
-  const [grip, teken] = l.hand && ITEM[l.hand] ? [ITEM[l.hand].v || 18, ITEM[l.hand].d] : ATTR[at];
+  const arm = buste ? "M146 238C160 246 176 240 188 214L220 226C212 256 190 274 150 266Z" : "M150 184C176 192 184 208 184 222L188 214L220 226C214 256 190 276 164 266C150 258 156 232 150 206Z"; p.s(arm, pak.kort ? skin : pak.c);
+  if (!pak.kort) p.l("M187 217L218 229", pak.d, 9); else if (!buste) { p.in(arm, () => p.s("M140 170H196L190 214L148 246Z", pak.c)); p.l(arm, INK, 3); }
+  const [grip, teken] = l.leeg ? [12, () => { }] : l.hand && ITEM[l.hand] ? [ITEM[l.hand].v || 18, ITEM[l.hand].d] : ATTR[at];
   teken(p, f);
   const links = 203 - grip / 2 - 6, br = grip + 12;
   for (let i = 0; i < 4; i++) p.b(links + (i == 3 ? 3 : 0), 200 + i * 9.5, br - (i == 3 ? 6 : 0), 10.5, 5.2, skin, 2.2);
   p.s(`M${links + br - 4} 204c10 2 14 14 8 24l-10 8c-6-8-8-22 2-32Z`, skin, 2.2);
 
+  // draag je iets van goud, dan fonkelt het
+  for (const [s, x, y, z] of FONKEL) if (it(s)?.goud) p.gr(x, y, (f ? .6 : 1) * z, () => { p.l(TWINKEL, INK, 2.5); p.z(TWINKEL, "#fff"); });
   const m = it("maatje"); if (m) buste ? p.gr(30, 262, .8, () => m.d(p, f)) : p.gr(-40, 340, 1, () => m.d(p, f));
 }
 
 function gelaat(p, { gz, mood, bril, skin, shade, hair, vrouw, f, mond }) {
-  const cool = gz == 5 && !bril, slaap = mood == "slaap", dicht = slaap || mood == "dicht";
+  const cool = gz == 5 && !bril, geel = gz == 6 && !bril, slaap = mood == "slaap", dicht = slaap || mood == "dicht";
   const oog = (x, y, rx, ry, k, lid) => { p.o(x, y, rx, ry, "#fff", 2.5); p.o(x + 1, y + 1, k, k, "#4a2a16", 0); p.o(x + 1, y + 1, k * .55, k * .55, "#140404", 0); p.o(x + k * .55 + 1, y - k * .45, 1.8, 1.8, "#fff", 0); if (lid) p.s(`M${x - rx - 1} ${y - 1}Q${x} ${y - ry - 7} ${x + rx + 1} ${y - 1}Q${x} ${y - ry + 3} ${x - rx - 1} ${y - 1}Z`, skin, 2.5); };
   const traan = (x, y) => p.s(`M${x} ${y}c8 12 10 22 2 24c-8 0-9-10-2-24Z`, "#8fdcff", 2);
-  const g = mood == "heet" ? 4 : mood == "sip" ? 1 : mood == "blij" || dicht ? -1 : gz == 5 ? bril ? 0 : 5 : gz;
+  const g = mood == "heet" ? 4 : mood == "sip" || mood == "schrik" ? 1 : mood == "blij" || dicht ? -1 : gz == 5 ? bril ? 0 : 5 : gz;
   if ([1, 2, 3, 4].includes(g) || mood == "blij") { p.g.globalAlpha *= .5; p.o(78, 121, 11, 7, "#f0403a", 0); p.o(146, 121, 11, 7, "#f0403a", 0); p.g.globalAlpha *= 2; }
   // wenkbrauwen en ogen
   if (cool) {
@@ -311,17 +331,21 @@ function gelaat(p, { gz, mood, bril, skin, shade, hair, vrouw, f, mond }) {
   else if (g == 2) { oog(90, 99, 14, 15, 7); oog(134, 103, 9, 9, 3); p.l("M74 76Q90 68 106 79M122 89Q134 86 147 91", hair, 6); traan(76, 110); traan(148, 112); }
   else if (g == 3) { p.l("M80 112Q70 140 76 172M144 112Q154 140 148 172", "#8fdcff", 9); p.l("M80 96L100 104L80 110M144 96L124 104L144 110", INK, 5); p.l("M76 88Q90 86 102 78M122 78Q134 86 148 88", hair, 6); }
   else if (g == 4) { oog(91, 100, 12, 13, 4); oog(133, 100, 12, 13, 4); p.l("M78 78Q92 74 104 82M120 82Q132 74 146 78", hair, 6); }
+  else if (g == 6) { oog(91, 103, 9.5, 9.5, 5); oog(131, 103, 9.5, 9.5, 5); p.l("M76 82Q90 74 104 81M120 79Q134 70 148 79", hair, 6); }
+  if (geel) GELEBRIL(p);
   if (vrouw && !cool && g != 3 && !dicht && mood != "blij") p.l("M79 96l-7-5M145 96l7-5", INK, 3);
   // mond
   const mw = mood == "dicht" ? (gz == 5 && !cool ? 0 : gz) : g;
   if (!mond) {
     if (mood == "blij") { p.s("M84 124Q112 136 140 124Q138 156 112 156T84 124Z", "#5c0f0a"); p.z("M89 128Q112 138 135 128L134 135Q112 144 90 135Z", "#fff"); p.z("M98 148Q112 138 126 148Q120 155 112 155T98 148Z", "#ff5d7d"); }
+    else if (mood == "schrik") { p.o(112, 142, 16, 17, "#5c0f0a"); p.z("M101 150Q112 142 123 150Q119 157 112 157T101 150Z", "#ff5d7d"); p.z("M101 131Q112 126 123 131L121 136Q112 132 103 136Z", "#fff"); }
     else if (slaap) { p.o(114, 140, 10, 12, "#5c0f0a"); p.s("M124 146q8 12 2 18c-8 2-8-10-2-18Z", "#8fdcff", 2); }
     else if (mw == 0) { p.s("M92 134Q114 140 136 127Q132 150 114 150Q98 149 92 134Z", "#fff"); p.l("M96 139Q114 146 133 133", "#c9c0b8", 1.5); if (vrouw) p.l("M96 135Q114 141 133 129", "#d9304f", 4); }
     else if (mw == 1) { p.s("M90 138Q112 126 134 138Q136 152 124 150Q112 143 100 150Q88 152 90 138Z", "#fff"); p.l("M92 141H132M101 134V147M112 132V143M123 134V147", INK, 1.5); }
     else if (mw == 2) { p.s("M87 129Q112 138 138 127Q136 159 112 159Q90 158 87 129Z", "#5c0f0a"); p.s("M97 146Q112 136 128 146L126 168Q112 182 99 168Z", "#ff5d7d", 2.5); p.l("M112 150V166", "#c93456", 2.5); }
     else if (mw == 3) p.s("M92 152Q96 126 112 126T132 152Q112 142 92 152Z", "#5c0f0a");
     else if (mw == 4) { p.o(112, 140, 14, 16, "#5c0f0a"); p.g.save(); if (f) { p.g.translate(110, 154); p.g.scale(1.1, 1.06); p.g.translate(-110, -154); } p.s("M108 142C130 128 140 142 158 134C154 148 166 150 178 146C168 160 178 168 188 170C170 174 164 188 146 180C140 190 122 182 118 170C108 164 104 152 108 142Z", "#ff7a00", 2.5); p.z("M114 144C130 140 138 150 150 148C148 156 156 162 164 164C150 166 146 176 136 170C124 172 116 156 114 144Z", "#ffd000"); p.g.restore(); }
+    else if (mw == 6) { p.s("M91 133Q113 141 137 128Q134 153 114 153Q97 152 91 133Z", "#5c0f0a"); p.z("M94 136Q113 143 134 132L132 139Q114 148 97 142Z", "#fff"); }
     else if (mw == 5) { p.l("M94 136Q114 148 134 132", INK, 4); p.l("M128 134L150 150", INK, 7); p.l("M128 134L150 150", "#c99a2e", 3); vlam(p, 152, 148, .35, f); }
   }
   if (mood == "heet") { traan(66, 74); traan(156, 66); }
@@ -338,8 +362,8 @@ function drawChar(l, f = 0, mood = "", k = .5, dik = 1.5) {
 const straal = (g, x, y, r, n, kleur, draai = 0) => { g.fillStyle = kleur; g.beginPath(); for (let i = 0; i < n; i++) { const a = draai + i * 2 * Math.PI / n, b = a + Math.PI / n; g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.lineTo(x + Math.cos(b) * r, y + Math.sin(b) * r); } g.fill(); };
 // portret zoals op de kaart: decor, stralen, rasterpunten en buste
 function portret(l, w = 300, mood = "", punten = false) {
-  const h = Math.round(w * 1.158), c = mk(w, h), g = c.getContext("2d"), k = w / 252, [a, b, d] = DECOR[uiterlijk(l)[8]], q = g.createRadialGradient(w / 2, h * .55, 0, w / 2, h * .55, h * .72);
-  q.addColorStop(0, a); q.addColorStop(.5, b); q.addColorStop(1, d); g.fillStyle = q; g.fillRect(0, 0, w, h); straal(g, w / 2, h * .55, h, 20, "#ffffff22");
+  const h = Math.round(w * 1.158), c = mk(w, h), g = c.getContext("2d"), k = w / 252, [a, b, d] = kleurVan(l), kam = kamerVan(l), q = g.createRadialGradient(w / 2, h * .55, 0, w / 2, h * .55, h * .72);
+  q.addColorStop(0, a); q.addColorStop(.5, b); q.addColorStop(1, d); g.fillStyle = q; if (kam < 0) { g.fillRect(0, 0, w, h); straal(g, w / 2, h * .55, h, 20, "#ffffff22"); } else g.drawImage(kamerBeeld(kam, w, h, h * .97), 0, 0);
   g.save(); g.scale(k, k); g.translate(6, 30); if (l.hoofd && ["boom", "piek", "lamp", "vuur", "kiphoed", "borden", "gewei", "bierhelm"].includes(gewoon(l.hoofd))) { g.translate(112, 262); g.scale(.84, .84); g.translate(-112, -262); } figuur(pen(g, 1.15), l, 0, mood, true); g.restore(); if (!punten) return c;
   g.fillStyle = "#0002"; const s = w / 50; g.beginPath(); for (let y = s / 2; y < h; y += s) for (let x = s / 2; x < w; x += s) { g.moveTo(x + s * .2, y); g.arc(x, y, s * .2, 0, 7); } g.fill(); return c;
 }
@@ -375,13 +399,16 @@ function icon(id, donker) {
   const k = id + (donker ? 1 : 0); if (iconen[k]) return iconen[k];
   const x = ITEM[id], teken = (g, dx, dy, z = 1) => {
     g.scale(z, z); g.translate(dx, dy); const p = pen(g, 1.5);
-    if (x.s == "lijf") { const v = x.doos ? DOOS : LIJF; if (!x.doos) p.s("M66 184C38 196 30 216 26 240L52 250C54 236 62 224 78 216ZM158 184C186 196 194 216 198 240L172 250C170 236 162 224 146 216Z", x.c); p.s(v, x.c); p.in(v, () => { p.z("M30 296V190H70C62 214 60 240 64 296Z", x.sch); p.z("M196 296V190H154C162 214 164 240 160 296Z", x.sch); x.d(p, 0); }); p.l(v, INK, 3); }
+    if (x.s == "lijf") { const v = x.doos ? DOOS : LIJF; if (!x.doos) p.s(x.kort ? "M66 184C46 190 34 206 28 226L58 238C62 228 68 222 78 216ZM158 184C178 190 190 206 196 226L166 238C162 228 156 222 146 216Z" : "M66 184C38 196 30 216 26 240L52 250C54 236 62 224 78 216ZM158 184C186 196 194 216 198 240L172 250C170 236 162 224 146 216Z", x.c); p.s(v, x.c); p.in(v, () => { p.z("M30 296V190H70C62 214 60 240 64 296Z", x.sch); p.z("M196 296V190H154C162 214 164 240 160 296Z", x.sch); x.d(p, 0); }); p.l(v, INK, 3); }
     else if (x.s == "maatje") p.gr(100, 230, 1, () => x.d(p, 0)); else x.d(p, 0);
   };
   // eerst meten, dan op ware grootte opnieuw tekenen: zo blijven ook kleine items scherp
   const proef = mk(420, 420).getContext("2d", { willReadFrequently: true }); teken(proef, 110, 110);
   const { links, boven, breedte, hoogte } = tekenGrenzen(proef), z = klem1(260 / Math.max(breedte, hoogte), 1, 6), o = mk((breedte + 2) * z, (hoogte + 2) * z), g = o.getContext("2d");
   teken(g, 111 - links, 111 - boven, z);
+  if (x.goud && !donker) { // een schuine baan licht over het metaal
+    g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-atop"; const w = o.width, h = o.height, q = g.createLinearGradient(0, 0, w, h); for (const [p, a] of [[0, .34], [.18, 0], [.36, 0], [.42, .5], [.5, .5], [.53, 0], [.58, .3], [.61, 0], [1, 0]]) q.addColorStop(p, `rgba(255,255,235,${a})`); g.fillStyle = q; g.fillRect(0, 0, w, h); g.globalCompositeOperation = "source-over";
+  }
   if (donker) { g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = "source-in"; g.fillStyle = "#5c0b04"; g.fillRect(0, 0, o.width, o.height); }
   return iconen[k] = o.toDataURL();
 }

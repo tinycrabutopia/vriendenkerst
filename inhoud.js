@@ -3,6 +3,7 @@
    - SCORE_URL : het adres van de live Pronkkast (Google-script)
    - PERSONEN  : wie je kunt kiezen, met strijdnaam en uiterlijk
    - UREN      : de verdiepingen, met per uur een grap en eventueel een gerecht
+   - BONUS     : de bonusgame met Tom Sjalom, vlak voor het voorgerecht
    - VRAGEN    : drie vragen per uur, elke ronde loot het spel er een die je nog niet had
    - TAFEL     : opdrachten voor op de avond zelf
    ------------------------------------------------------------------ */
@@ -24,13 +25,13 @@ const PERSONEN = [
   { n: "Ĵesus", e: "Jesse", u: [0, 0, 1, 0, 4, 6, 7, 3, 0, 0] },
   { n: "Charlotte", e: "", u: [1, 1, 0, 0, 0, 4, 8, 7, 2, 5] },
   // gast: is er niet bij, dus wel te kiezen maar niet te zien op het dak en op het feest. s = eigen spreuk
-  { n: "Tom Sjalom", e: "gastaccount", u: [0, 1, 0, 0, 5, 3, 0, 5, 3, 7], gast: 1, s: "Ik ben er niet bij." }
+  { n: "Tom Sjalom", e: "gastaccount", u: [0, 0, 5, 2, 6, 7, 1, 8, 3, 7], gast: 1, s: "Ik ben er niet bij." }
 ];
 // true = er staat ook een kaart "Maak je eigen vechter" tussen
 const EIGEN_VECHTER = false;
 
 // gerecht: [naam op de menukaart, omschrijving, wie het maakt (mag weg)]. Tweede gerecht in hetzelfde uur: gerecht2
-// Een uur met een gerecht gebruikt die naam, omschrijving en maker ook in het spel zelf. hier: "gerecht2" = in het spel het tweede gerecht
+// Een uur met een gerecht gebruikt die naam en omschrijving ook in het spel zelf. De maker staat alleen op de menukaart. hier: "gerecht2" = in het spel het tweede gerecht
 // n: naam van een uur zonder gerecht
 // t: één kort zinnetje. mini: een minigame in plaats van een vraag (oven, snij, tap, stapel, heat, bed, licht, dans, sneeuw), met uitleg in t
 // kop: kortere naam voor de rode balk boven een minigame, hooguit 15 tekens (anders n)
@@ -76,6 +77,29 @@ const UREN = [
   { u: "09:00", n: "Opruimen", b: "Vooruit dan", t: "Of doen alsof." },
   { u: "10:00", k: "slot", n: "Naar bed", b: "Tanden poetsen", t: "Het is mooi geweest." }
 ];
+
+/* De bonusgame om 16:55. Je speelt hem na 16:00, daarna gaat het spel gewoon door met het voorgerecht.
+   zegt: wat Tom roept. Per moment loot het spel er een; raak1, raak2 en raak3 horen bij de eerste, tweede en derde treffer
+   na: de tekst op het eind, bij 0, 1, 2 en 3 treffers */
+const BONUS = {
+  u: "16:55", voor: "17:00", n: "Tom Sjalom gaat om!", b: "Gooien!", titel: "Sjalom, Tom!",
+  t: "Tom heeft ons laten zitten. Maar hoelang kan hij blijven zitten?",
+  uitleg: "Tik als de schijf achter het kruis hangt. Raak? Dan is alles van jou!",
+  zegt: {
+    begin: ["Ik zit hier prima.", "Dubbele afspraak? Ik?", "Zijn dat tomaten?"],
+    zelf: ["Wacht. Ben jij mij?"], // als je zelf Tom Sjalom bent
+    mis: ["Mis! Ik was er ook niet.", "Zelfs de yoghurt lacht.", "Gooi je altijd zo?", "Ik zit nog. Jij ook?", "Bijna! Zei ik ook tegen de chef."],
+    raak1: ["Niet m’n yoghurt!"],
+    raak2: ["Dit is dus waarom ik er niet bij ben."],
+    raak3: ["Sjaloooom!"],
+    plons: ["Ach, het is gewoon yoghurt. Lekker!", "Ach, gewoon yoghurt. Met aardbei!", "Gewoon yoghurt. Mijn lievelings!"],
+    zit: ["Zie je? Zitten is een vak."]
+  },
+  na: ["Vijf keer mis. Tom zit er nog en roert in zijn yoghurt.", "Eén keer raak. Tom wiebelt.", "Twee keer raak. Tom hangt nog aan één stoelpoot.", "Tom ligt in de yoghurt. Vier sterren."]
+};
+
+/* Zo heten de kamers als achtergrond in de kledingkast, van 10:00 tot 10:00. De volgorde hoort bij de uren. */
+const KAMERNAAM = ["Koffiehoek", "Kerstboom", "Ovenkeuken", "Snijkeuken", "De bar", "Kerstdisco", "Eetkamer", "Voorgerecht", "Kiptafel", "Vuurkorven", "Open haard", "Kinderkamer", "Op de bank", "De gang", "Middernacht", "In het donker", "Polonaise", "Dansvloer", "Nachtkeuken", "Karaokebar", "Zonsopkomst", "In de sneeuw", "Ontbijttafel", "Lege flessen", "Logeerkamer"];
 
 /* Niemand kan iets fout doen: elk antwoord geeft punten en een reactie. Drie soorten:
    kies  : { kies: "vraag", a: [["antwoord", punten, "reactie", "speciaal item (mag weg)"], ...] }
