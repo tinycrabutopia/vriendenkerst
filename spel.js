@@ -346,8 +346,16 @@ function pop(look, x, y, k, f, m, plat = 0, sy = 1) { const c = drawChar(look, f
 function zzz(x, y, t) { for (let i = 0; i < 3; i++) { const q = (t / 2400 + i / 3) % 1; g.globalAlpha = 1 - q; P.t("Z", x + Math.sin(q * 6) * 6 + q * 12, y - q * 56, 16 + q * 16, "#fff", 5); } g.globalAlpha = 1; }
 function label(t, x, y) { g.font = "17px Bangers,Impact,sans-serif"; const w = g.measureText(t).width + 14, X = klem(x, -hw + w / 2 + 3, hw - w / 2 - 3); P.b(X - w / 2, y - 12, w, 23, 4, "#ffd000", 2.5); P.t(t, X, y + 1, 17, INK); }
 function slaper(v, x, y, k, t) { const l = 345 * k; g.fillStyle = "#0003"; g.beginPath(); g.ellipse(x, y, l * .55, 9, 0, 0, 7); g.fill(); pop({ ...v.look, maatje: null }, x + l / 2, y - 62 * k, k, 0, "slaap", -Math.PI / 2); if (v.look.maatje) P.gr(x + l * .34, y + 5, k * .95, () => ITEM[v.look.maatje].d(P, 0)); /* je buddy ligt niet mee, maar waakt bij je voeten */ zzz(x - l * .3, y - 130 * k, t); label(heet(v), x, y + 2); }
-// de andere vechters zijn ook op het feest
-function gasten(i) { const l = VASTE.filter(k => k != S.look.wie && !S.vrienden.some(v => v.look.wie == k && v.i <= i)), n = l.length; if (!n) return []; if (i == 15) return (hw > 250 ? [-.76, -.36, .38, .78] : [-.67, .67]).slice(0, n).map((x, k) => [l[(k + (R?.r || 0) * 2) % n], x]); const a = l[i * 2 % n], b = l[(i * 2 + 1) % n]; return hw > 250 && a != b ? [[a, -.36], [b, .4]] : [[a, .67]]; }
+// De andere vechters zijn ook op het feest. Wie waar staat, kies je met wie: bij UREN in inhoud.js.
+const ROLLEN = UREN.map(h => (h.wie || []).map(n => PERSONEN.findIndex(p => p.n == n)).filter(k => k >= 0));
+function gasten(i) {
+  // jijzelf niet, en ook niet wie hier al ligt te slapen. Bij een gerecht staat altijd de maker; anders gaan vrienden die nog wakker zijn voor
+  const vrij = k => k != S.look.wie && !S.vrienden.some(v => v.p && v.look.wie == k && v.i == i), moe = k => S.vrienden.some(v => v.look.wie == k && v.i < i), breed = hw > 250;
+  let l = ROLLEN[i].filter(vrij); if (!UREN[i].gerecht) l.sort((a, b) => moe(a) - moe(b));
+  if (!l.length) { const rest = VASTE.filter(vrij); if (!rest.length) return []; l = [rest[i * 2 % rest.length]]; }
+  if (i == 15) return (breed ? [-.76, .78, -.36, .38] : [-.67, .67]).slice(0, l.length).map((x, n) => [l[n], x]);
+  return l.length > 1 && (breed || UREN[i].samen) ? [[l[0], breed ? -.36 : -.67], [l[1], breed ? .4 : .67]] : [[l[0], breed ? .4 : .67]];
+}
 const PARA = "M-86 0C-86 -66 86 -66 86 0Q72 -13 57 0Q43 -13 29 0Q14 -13 0 0Q-14 -13 -29 0Q-43 -13 -57 0Q-72 -13 -86 0Z";
 // elke ronde hangt er ergens een gouden kerstbal; wie erop tikt, krijgt punten en de eerste keer een speciaal item
 const balPlek = () => [[-.8, -.28, .3, .8][R.bx] * hw, 92];
@@ -449,8 +457,8 @@ function teken(t) {
   for (let i = Math.max(0, Math.floor(boven / RH)); i <= Math.min(UREN.length - 1, Math.floor(onder / RH)); i++) {
     const k = kamer(i), oy = i * RH, y0 = heel(oy - c) + c; g.drawImage(k.c, x0, y0, k.c.width / D, k.c.height / D); g.save(); venster(g, hw, oy); g.clip(); for (const a of k.anim) if (a.t != "kaars" || !k.voor) animeer(a, oy, t);
     if (i == 15) verstopt(oy, t, k.aan);
-    if (i != 15 || k.aan) for (const [wie, x] of gasten(i)) { const s = i == 24 || i == 22 && wie % 2, j = s ? 0 : feestNu(i), m = s ? "slaap" : i == 9 ? "heet" : i > 11 || [4, 5, 8, 10].includes(i) ? "blij" : (t / 170 + wie * 5 | 0) % 25 == 0 ? "dicht" : "", y = oy + (k.voor ? FL - 14 : FL + 7) - hup * j * 13, gm = figuurMaat({ wie }), X = klem(x * hw, gm.links * KG + 5 - hw, hw - 5 - gm.rechts * KG); pop({ wie }, X, y, KG, (f + wie) % 2, m, s ? .13 : j && !kalm ? Math.sin(maatje * Math.PI / 2 + wie) * .09 * j : 0, 1 + (kalm ? 0 : Math.sin(t / 260 + wie) * .012)); if (s) zzz(X - 14, y - 330 * KG, t + wie * 300); }
     if (k.voor) { g.drawImage(k.voor, x0, y0, k.voor.width / D, k.voor.height / D); for (const a of k.anim) if (a.t == "kaars") animeer(a, oy, t); }
+    if (i != 15 || k.aan) for (const [wie, x] of gasten(i)) { const s = i == 24 || i == 22 && wie % 2, j = s ? 0 : feestNu(i), m = s ? "slaap" : i == 9 ? "heet" : i > 11 || [4, 5, 8, 10].includes(i) ? "blij" : (t / 170 + wie * 5 | 0) % 25 == 0 ? "dicht" : "", y = oy + (k.voor ? FL + 13 : FL + 7) - hup * j * 13, gm = figuurMaat({ wie }), X = klem(x * hw, gm.links * KG + 5 - hw, hw - 5 - gm.rechts * KG); pop({ wie }, X, y, KG, (f + wie) % 2, m, s ? .13 : j && !kalm ? Math.sin(maatje * Math.PI / 2 + wie) * .09 * j : 0, 1 + (kalm ? 0 : Math.sin(t / 260 + wie) * .012)); if (s) zzz(X - 14, y - 330 * KG, t + wie * 300); }
     if (R && i == Math.round((figY - VOET) / RH)) { lampen(i, t); confetti(i, t); }
     if (i == 15 && !kalm && t - flitsT < 450) { g.fillStyle = `rgba(255,255,255,${klem(1 - (t - flitsT) / 450, 0, 1) * .9})`; g.fillRect(-hw, oy, hw * 2, RH); }
     if (R?.bal == i) { const [x, y] = balPlek(), q = Math.sin(t / 300) * 4; g.strokeStyle = INK; g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, oy + 16); g.lineTo(x + q, oy + y - 22); g.stroke(); P.o(x + q, oy + y, 34, 34, "#ffd00033", 0); P.b(x + q - 5, oy + y - 25, 10, 8, 2, "#e09a00", 2); P.o(x + q, oy + y, 18, 18, "#ffd000", 3); P.o(x + q - 6, oy + y - 6, 4, 4, "#fff", 0); ster(P, x + q + 14, oy + y - 14, .7 + Math.sin(t / 160) * .5, "#fff"); }
