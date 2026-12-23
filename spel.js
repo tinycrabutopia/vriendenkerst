@@ -557,16 +557,14 @@ function kies(naKeuze = sluit) {
 function bevestig(k, naKeuze) {
   const al = bezet(k), look = { ...S.look, wie: k, eigen: [...S.look.eigen] }, naam = esc(heet({ look, naam: S.naam }));
   open(al ? "Ben jij dit?" : "Dit word jij", `<form class="papier vastzet" id="vastform">${foto(look)}<p class="vraag">${al ? `${naam} is al gekozen` : naam}</p><p>${al ? "Ben jij dat? <b>Kies je geheime dier</b> en speel hier verder." : "<b>Kies een geheim dier.</b> Dat is je wachtwoord, dus onthoud het goed!"}</p>
-    <div class="dieren" id="dieren" role="radiogroup" aria-label="Geheim dier">${GEHEIM.map(([n], i) => `<label><input type="radio" name="dier" value="${i + 1}"><img src="${dier(i)}" alt="${n}"></label>`).join("")}</div>${al ? `<label class="sr" for="pin">Code van 4 cijfers</label><input type="text" id="pin" inputmode="numeric" maxlength="4" autocomplete="off" placeholder="0000" hidden><button type="button" class="stil" id="oud">Ik heb nog een code van 4 cijfers</button>` : ""}<p class="melding" role="status"></p><button class="knop rood" id="vastknop">${al ? "Dat ben ik" : "Dit ben ik"}</button><button type="button" class="knop twee" id="anders">Toch een ander</button></form>`);
-  vulKaarten(vel); K("anders", () => kies(naKeuze)); $("#dieren").onchange = () => { sfx("klik"); zeg(""); };
-  // wie een vechter vastzette voordat er dieren waren, heeft nog een code van 4 cijfers
-  K("oud", () => { $("#vastform b").textContent = "Vul je code in"; $("#pin").hidden = false; $("#dieren").hidden = $("#oud").hidden = true; zeg(""); $("#pin").focus(); }); const zeg = t => { const m = $("#vastform .melding"); if (m) m.textContent = t; };
-  $("#vastform").onsubmit = async e => { e.preventDefault(); const klaar = () => { bewaar(); sfx("buit"); naKeuze(); }, oud = al && !$("#pin").hidden, keus = $("#dieren input:checked");
-    if (!oud && !keus) return zeg("Kies eerst een dier."); if (!LIVE) { S.look = look; S.vast = 1; return klaar(); }
-    const pin = oud ? $("#pin").value.trim() : keus.value.padStart(4, "0"), knop = $("#vastknop"); if (!/^\d{4}$/.test(pin)) { zeg("Vul vier cijfers in."); return $("#pin").focus(); } if (knop.disabled) return; knop.disabled = true; zeg("Even controleren...");
+    <div class="dieren" id="dieren" role="radiogroup" aria-label="Geheim dier">${GEHEIM.map(([n], i) => `<label><input type="radio" name="dier" value="${i + 1}"><img src="${dier(i)}" alt="${n}"></label>`).join("")}</div><p class="melding" role="status"></p><button class="knop rood" id="vastknop">${al ? "Dat ben ik" : "Dit ben ik"}</button><button type="button" class="knop twee" id="anders">Toch een ander</button></form>`);
+  vulKaarten(vel); K("anders", () => kies(naKeuze)); $("#dieren").onchange = () => { sfx("klik"); zeg(""); }; const zeg = t => { const m = $("#vastform .melding"); if (m) m.textContent = t; };
+  $("#vastform").onsubmit = async e => { e.preventDefault(); const klaar = () => { bewaar(); sfx("buit"); naKeuze(); }, keus = $("#dieren input:checked");
+    if (!keus) return zeg("Kies eerst een dier."); if (!LIVE) { S.look = look; S.vast = 1; return klaar(); }
+    const pin = keus.value.padStart(4, "0"), knop = $("#vastknop"); if (knop.disabled) return; knop.disabled = true; zeg("Even controleren...");
     const fout = await zetVast(look, pin); if (!fout) { bericht = al ? "Welkom terug! Je spullen staan klaar." : ""; return knop.isConnected ? klaar() : bewaar(); } if (!knop.isConnected) return; knop.disabled = false;
     if (fout == "pin" && !al) { bevestig(k, naKeuze); return zeg("Net gekozen door iemand anders."); }
-    zeg({ pin: oud ? "Die code klopt niet." : "Dat is niet het goede dier.", wacht: "Te vaak geprobeerd. Wacht tien minuten.", vol: "De Pronkkast is vol.", heeftal: "Je hebt al een vechter. Ververs de pagina." }[fout] || "Geen verbinding. Probeer het nog een keer.");
+    zeg({ pin: "Dat is niet het goede dier.", wacht: "Te vaak geprobeerd. Wacht tien minuten.", vol: "De Pronkkast is vol.", heeftal: "Je hebt al een vechter. Ververs de pagina." }[fout] || "Geen verbinding. Probeer het nog een keer.");
     if (fout == "lijn" && !al && !$("#alvast")) { $("#anders").insertAdjacentHTML("beforebegin", `<button type="button" class="knop twee" id="alvast">Speel alvast zonder live Pronkkast</button>`); K("alvast", () => { S.look = look; S.los = 1; klaar(); }); } };
 }
 const NAMEN = { versie: "Versie", huid: "Huid", haar: "Kapsel", kleur: "Haarkleur", gezicht: "Gezicht", outfit: "Outfit", hoofd: "Hoofd", attribuut: "In de hand", decor: "Decor", spreuk: "Lijfspreuk" };
@@ -909,7 +907,7 @@ function scorebord() {
     <img id="ansicht" hidden alt="Jouw pronkstuk met je huidige outfit">
     <ol class="bord" aria-label="Ranglijst op BLING">${bordRijen(l)}</ol>
     ${LIVE ? `<div class="papier"><p class="klein" id="livebord" role="status">${LIVETEKST()}</p>
-      <p class="vraag">Verder op een ander toestel?</p><p>Open het spel daar, kies ${S.look.wie == ZELF ? "“Maak hem zelf” met dezelfde naam" : esc(heet(ik()))} en kies je geheime dier. Heb je nog een code van 4 cijfers? Die werkt ook.</p></div>` : ""}`);
+      <p class="vraag">Verder op een ander toestel?</p><p>Open het spel daar, kies ${S.look.wie == ZELF ? "“Maak hem zelf” met dezelfde naam" : esc(heet(ik()))} en kies je geheime dier.</p></div>` : ""}`);
   vulKaarten(vel); podium(top);
   maakDownload($("#kaartje"));
 }
