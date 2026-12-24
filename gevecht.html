@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<title>VRIENDENKERST – Vechten!</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#e3170a">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="VRIENDENKERST – Vechten!">
+<meta property="og:description" content="Wie het eerst inkakt, heeft verloren.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='18' r='12' fill='%23ffd000' stroke='%23140404' stroke-width='2.500'/%3E%3Cpath d='M5 15q11 7 22 0' stroke='%23e3170a' stroke-width='4' fill='none'/%3E%3Cpath d='M13 2h6v5h-6z' fill='%23ff7a00' stroke='%23140404' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bangers&family=Anton&family=Special+Elite&display=swap">
+<style>
+:root{color-scheme:light;--ink:#2a0d08;--zwart:#140404;--rood:#e3170a;--rood2:#a80d03;--oranje:#ff7a00;--geel:#ffd000;--creme:#fff1d0;--groen:#5fd12a;--kop:Bangers,Impact,sans-serif;--stoer:Anton,Impact,sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--rood2);color:var(--ink);font:16px/1.35 "Special Elite","Courier New",monospace;font-synthesis:none;overflow:hidden;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+#beeld{position:fixed;inset:0;display:block}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #2663d9;outline-offset:3px}
+h1,h2,p{margin:0}
+[hidden]{display:none!important}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+
+/* bovenin: wie er vecht en hoeveel energie er nog is */
+#stand{position:fixed;z-index:2;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(680px,calc(100% - 16px));display:grid;grid-template-columns:1fr 40px 1fr;gap:6px;align-items:start}
+.wie{background:var(--creme);border:3px solid var(--zwart);border-radius:10px;padding:4px 7px 6px;height:52px;position:relative}
+.wie b{display:block;font:400 18px/1.15 var(--kop);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:30px}
+.wie em{position:absolute;right:7px;top:5px;font:400 16px/1.15 var(--kop)}
+.wie .balk{height:14px;border:3px solid var(--zwart);border-radius:8px;background:#5a1238;overflow:hidden;margin-top:3px}
+.wie .balk i{display:block;height:100%;background:var(--groen);transition:width .45s cubic-bezier(.2,.8,.3,1)}
+.wie .balk i.half{background:var(--geel)}.wie .balk i.laag{background:var(--oranje)}
+.wie .st{position:absolute;left:4px;top:55px;display:flex;gap:4px}.wie .st span{padding:3px 7px 1px;border:2.5px solid var(--zwart);border-radius:8px;background:var(--geel);font:400 14px/1.1 var(--kop);white-space:nowrap}
+.wie.r .st{left:auto;right:4px}
+.wie.beurt{background:#fff;box-shadow:0 0 0 3px var(--geel)}
+.rond{width:40px;height:40px;padding:0;border:3px solid var(--zwart);border-radius:50%;background:var(--geel);display:grid;place-items:center;box-shadow:2px 3px 0 var(--zwart)}
+.rond svg{width:22px;height:22px;fill:none;stroke:var(--zwart);stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#geluid{position:fixed;z-index:3;right:10px;top:max(8px,env(safe-area-inset-top))}
+#geluid .uit,#geluid.stil .aan{display:none}#geluid.stil .uit{display:inline}
+
+/* onderin: de knoppen */
+#paneel{position:fixed;z-index:2;left:50%;bottom:max(8px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(680px,calc(100% - 16px));height:var(--laag);display:grid;align-content:center;gap:9px}
+.vier{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:1fr;gap:8px 9px}
+.knop{min-height:52px;padding:7px 9px;background:var(--creme);border:3px solid var(--zwart);border-radius:11px;box-shadow:3px 4px 0 var(--zwart);text-align:center;text-decoration:none;color:var(--ink);line-height:1.15;display:grid;place-content:center;justify-items:center;font:400 22px/1.1 var(--kop);letter-spacing:.03em}
+.knop:active{transform:translate(3px,4px);box-shadow:none}
+.knop.geel{background:var(--geel)}
+.knop.groot{font-size:clamp(25px,7.6vw,32px);min-height:62px}
+.knop small{display:block;font:12px/1.15 "Special Elite","Courier New",monospace;letter-spacing:0;margin-top:2px}
+.knop:disabled{opacity:.55;cursor:default;box-shadow:none;transform:none}
+.vier .knop{height:68px;font-size:clamp(16px,4.7vw,20px);line-height:1;text-wrap:balance;padding:4px 7px 3px}
+.zeg{font:400 clamp(20px,5.8vw,25px)/1.15 var(--stoer);color:#fff;text-align:center;text-shadow:0 2px 0 var(--zwart),0 0 6px var(--zwart);text-wrap:balance}
+.zeg.klein{font-size:18px}
+/* het tikbalkje */
+.baan{position:relative;height:58px;border:4px solid var(--zwart);border-radius:14px;background:var(--creme);overflow:hidden;box-shadow:4px 5px 0 var(--zwart)}
+.baan i{position:absolute;top:0;bottom:0}.baan .goed{background:var(--geel)}.baan .top{background:var(--rood)}
+.baan.blok .goed{background:#8fdcff}.baan.blok .top{background:#2663d9}
+.baan b{position:absolute;top:-4px;bottom:-4px;left:0;width:9px;margin-left:-4.5px;background:#fff;border:3px solid var(--zwart);border-radius:5px}
+
+/* titel en lijsten */
+#titel{position:fixed;z-index:1;top:calc(max(8px,env(safe-area-inset-top)) + 34px);left:0;right:0;text-align:center;pointer-events:none}
+#titel h1{font:400 clamp(58px,19vw,116px)/.9 var(--kop);letter-spacing:.02em;color:var(--geel);-webkit-text-stroke:14px var(--zwart);paint-order:stroke fill;rotate:-4deg}
+#titel p{display:inline-block;margin-top:10px;padding:6px 14px 3px;background:var(--rood);border:4px solid var(--zwart);border-radius:9px;color:#fff;font:400 clamp(18px,5.4vw,25px)/1.1 var(--kop);letter-spacing:.03em;rotate:-2deg}
+#vel{position:fixed;inset:0;z-index:5;overflow:auto;background:linear-gradient(#7a0a04,#2a0303);padding:max(12px,env(safe-area-inset-top)) 12px calc(24px + env(safe-area-inset-bottom))}
+#vel>div{max-width:560px;margin:auto;display:grid;gap:9px}
+#vel header{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:4px}
+#vel h2{font:400 34px/1 var(--kop);letter-spacing:.03em;color:var(--geel);text-shadow:3px 3px 0 var(--zwart)}
+#vel header .knop{min-height:44px;font-size:19px;background:#fff}
+.trede{display:grid;grid-template-columns:58px 1fr auto;gap:11px;align-items:center;background:var(--creme);border:3px solid var(--zwart);border-radius:11px;padding:6px 10px 6px 6px}
+.trede canvas,.kaart canvas{display:block;width:100%;border:3px solid var(--zwart);border-radius:8px}
+.trede b{display:block;font:400 22px/1.1 var(--kop);letter-spacing:.02em}.trede span{font-size:13px}
+.trede .knop{min-height:44px;font-size:20px;padding-inline:13px}
+.trede.nu{background:#fff;box-shadow:0 0 0 4px var(--geel)}
+.trede.dicht{opacity:.62}
+.kaarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:9px}
+.kaart{padding:5px;background:var(--creme);border:3px solid var(--zwart);border-radius:11px;box-shadow:3px 4px 0 var(--zwart);font:400 17px/1.1 var(--kop);display:grid;gap:5px}
+.kaart:disabled{opacity:.4;box-shadow:none}
+@media(orientation:landscape) and (max-height:520px){.vier{grid-template-columns:repeat(4,1fr)}#titel h1{font-size:58px}#titel{top:6px}#paneel.twee{grid-template-columns:1fr 1fr}#paneel.twee .zeg{grid-column:1/-1}}
+</style>
+</head>
+<body>
+<canvas id="beeld" aria-hidden="true"></canvas>
+<div id="titel" hidden><h1>Vechten!</h1><p>Wie inkakt, verliest</p></div>
+<div id="stand" hidden>
+  <div class="wie l"><b></b><em></em><div class="balk"><i></i></div><div class="st"></div></div>
+  <button class="rond" id="weg" aria-label="Stoppen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  <div class="wie r"><b></b><em></em><div class="balk"><i></i></div><div class="st"></div></div>
+</div>
+<button class="rond" id="geluid" aria-label="Geluid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9Z" fill="#fff1d0"/><path class="aan" d="M16.5 9q2 3 0 6M19.5 6.5q4 5.5 0 11"/><path class="uit" d="M17 9l5 6M22 9l-5 6"/></svg></button>
+<main id="paneel"></main>
+<section id="vel" hidden></section>
+<p class="sr" id="spreek" role="status"></p>
+<script src="inhoud.js"></script>
+<script src="figuren.js"></script>
+<script src="kamers.js"></script>
+<script src="gevecht-regels.js"></script>
+<script src="gevecht.js"></script>
+</body>
+</html>
