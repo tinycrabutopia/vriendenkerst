@@ -1243,6 +1243,7 @@ function wisAlles() {
   K("w-ja", () => { gewist = true; clearTimeout(wacht); try { localStorage.removeItem(SLEUTEL); localStorage.removeItem("niet-inkakken-1"); } catch { } location.replace(kaal); });
 }
 /* Prijslink uit het haakspel (wesleyklein443.github.io/crochetchristmas): die geeft de gehaakte set, en voor de winnaar ook in goud.
+   Iedereen heeft dat spel uitgespeeld (24 december), dus wie een vechter heeft, krijgt de gewone set vanzelf. Alleen het goud gaat nog via de link.
    De codes staan ook in dat spel, dus niet veranderen. */
 const GEHAAKT = ["h84", "h83", "h85"], PRIJS = { "#pak-k7m3xq9d": GEHAAKT, "#pak-w4tz8rbn": [...GEHAAKT, ...GEHAAKT.map(id => "g-" + id)] };
 function toonPrijs(l, titel, tekst) {
@@ -1251,7 +1252,8 @@ function toonPrijs(l, titel, tekst) {
 }
 // Meldt elk gewonnen item één keer op dit apparaat, ook als het via de Pronkkast van je andere telefoon komt. S.gezien = al gemeld
 function meldPrijs() {
-  if (R || !vel.hidden) return false; const l = S.bezit.filter(id => ITEM[id]?.geheim && !S.gezien?.includes(id)); if (!l.length) return false;
+  if (R || !vel.hidden) return false; if (S.look.wie != null) GEHAAKT.forEach(geef);
+  const l = S.bezit.filter(id => ITEM[id]?.geheim && !S.gezien?.includes(id)); if (!l.length) return false;
   S.gezien = [...(S.gezien || []), ...l]; bewaar(); toonPrijs(l, "Gewonnen!", "Vers van de haaknaald. Nu in je kledingkast!"); sfx("buit"); knal("TADA!"); return true;
 }
 function prijs() {
