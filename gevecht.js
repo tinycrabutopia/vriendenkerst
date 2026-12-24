@@ -302,10 +302,10 @@ async function daagUit(s) {
   lijn({ kamer: a.kamer, token, kant: 0 }).log[0] = m; wachtkamer(s);
 }
 async function wachtkamer(s) {
-  const l = L, link = kaal + "?k=" + l.kamer, tekst = `${s.naam} daagt je uit! Wie inkakt, verliest.`;
+  const l = L, link = kaal + "?k=" + l.kamer, tekst = `${s.naam} daagt je uit! Wie inkakt, verliest.\n${link}`; // de link in de tekst zelf: als los veld laten sommige apps hem weg
   bericht("Stuur de link naar je tegenstander", [["Deel de link", async e => {
-    if (navigator.share) { try { await navigator.share({ text: tekst, url: link }); return; } catch (f) { if (f.name == "AbortError") return; } }
-    try { await navigator.clipboard.writeText(`${tekst} ${link}`); e.textContent = "Gekopieerd!"; } catch { prompt("Kopieer deze link:", link); }
+    if (navigator.share) { try { await navigator.share({ text: tekst }); return; } catch (f) { if (f.name == "AbortError") return; } }
+    try { await navigator.clipboard.writeText(tekst); e.textContent = "Gekopieerd!"; } catch { prompt("Kopieer deze link:", link); }
   }, "geel"], ["Stoppen", begin]], [pop(s.look, 0)]);
   await l.wacht(1); if (l == L) startLive();
 }
