@@ -494,9 +494,11 @@ const bons = el => { el.classList.remove("bons"); void el.offsetWidth; el.classL
 function hud() {
   const aan = !!R;
   $("#hud").classList.toggle("strip", aan);
-  $("#pauze").hidden = !aan; $("#kastje").hidden = opening;
-  $("#b-menu").hidden = aan || opening;
+  const slot = aan && paneel.classList.contains("slot"); // in het hoofdmenu en op het eindscherm staat de menukaart als grote knop in beeld
+  $("#pauze").hidden = !aan || slot; $("#kastje").hidden = opening;
+  $("#b-menu").hidden = !aan || slot;
   if (!aan) return;
+  $("#b-menu b").textContent = menuStand();
   $("#kastje b").textContent = aantalItems(S.bezit); // goud telt niet mee, net als in de kledingkast
 }
 // het gekozen item vliegt naar je kast
@@ -525,6 +527,9 @@ function verzameling() {
   const aantal = ITEMS.filter(x => S.bezit.includes(x.id)).length, over = ITEMS.length - aantal;
   return `<div class="verzameling"><b>${esc(heet(ik()))}</b><strong>${aantal} ${aantal === 1 ? "item" : "items"} verzameld</strong><span>${over ? `Nog ${over} te gaan` : "Collectie compleet!"}</span></div>`;
 }
+// Alle gerechten op volgorde. Een uur kan er twee hebben
+const GANGEN = UREN.flatMap((h, i) => [h.gerecht, h.gerecht2].filter(Boolean).map(g => ({ u: h.u, i, g }))), menuStand = () => GANGEN.filter(x => S.menu.includes(x.u)).length;
+const KAARTJE = `<svg class="kaartje" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4Q7 2 12 5Q17 2 22 4V20Q17 18 12 21Q7 18 2 20ZM12 5V21" fill="#fff1d0"/><path d="M5 7v3a2 2 0 0 0 4 0V7M7 7v9M15 8l4-1M15 12l4-1M15 16l4-1"/></svg>`, BEKER = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5H3c0 5 2 7 5 7M17 5h4c0 5-2 7-5 7" fill="none"/><path d="M7 3h10v6c0 4-2 6-5 6s-5-2-5-6ZM10.500 15h3v3h-3ZM7 18h10v3H7Z" fill="#ffd000"/></svg>`, HUIS = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 11v10h14V11" fill="#fff1d0"/><path d="M2 12 12 3l10 9" fill="none"/><path d="M10 21v-6h4v6" fill="#e3170a"/></svg>`;
 const LUS = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 12a7.5 7.5 0 1 1-2.6-5.7M17.5 2.5v4.3h-4.3"/></svg>`; // het pijltje bij Speel nog een keer
 function begin() {
   if (kiest) { kiest = false; bewaar(); }
@@ -546,7 +551,7 @@ function begin() {
     : hervat ? `<button class="knop rood" id="verder">Speel verder</button>`
     : `<button class="knop rood" id="start">Daar gaan we!</button>`;
   toon1(`${bericht ? `<p class="vraag">${bericht}</p>` : ""}${profiel}${spelen}
-    <button class="knop twee" id="b-score">Pronkkast</button>${hervat && S.run.i ? `<button class="stil lus" id="start">${LUS}Speel nog een keer!</button>` : ""}`);
+    <div class="rij hoofd"><button class="knop twee" id="b-kaart">${KAARTJE}Menukaart<b><span class="sr">, </span>${menuStand()}/${GANGEN.length}<span class="sr"> gerechten</span></b></button><button class="knop twee" id="b-score">${BEKER}Pronkkast</button></div>${hervat && S.run.i ? `<button class="stil lus" id="start">${LUS}Speel nog een keer!</button>` : ""}`);
   vulKaarten(paneel); plaatsLogo(); K("wissel", () => kies());
   const mag = () => S.vast || S.los || (kies(), false); // eerst weten wie je bent
   // Een lopende ronde wis je niet per ongeluk.
@@ -554,7 +559,7 @@ function begin() {
     open("Nog een keer?", `<div class="pauze"><p>Je begint de dag opnieuw, om 10:00. Je bent nu al bij ${uurNaam(S.run.i)} en raakt deze ronde kwijt. Je items blijven van jou.</p><button class="knop rood" id="o-nee">Speel verder</button><button class="knop twee" id="o-ja">Begin opnieuw</button></div>`);
     K("o-nee", () => { sluit(); $("#verder").click(); }); K("o-ja", nieuweRonde); });
   K("verder", () => { if (!mag()) return; bericht = ""; R = S.run; verderNaar(); });
-  K("b-kast", kast); K("b-score", () => scorebord());
+  K("b-kast", kast); K("b-kaart", menukaart); K("b-score", () => scorebord());
 }
 function nieuweRonde() { bericht = ""; if (S.run?.i) S.rondes++; R = { i: 0, p: 0, hoog: 0, r: S.rondes, nieuw: [], extra: [], nee: [], oud: S.best.p, bal: 1 + Math.random() * 22 | 0, bx: Math.random() * 4 | 0, bollen: wolUren() }; if (!vel.hidden) sluit(); valNaar(); }
 function valNaar() {
@@ -628,7 +633,7 @@ const DOEL = { oven: "kip", tap: "bierhelm", snij: "mes", stapel: "borden", heat
 // Een uur met een gerecht heet in het spel precies zoals op de menukaart.
 const opKaart = h => h[h.hier || "gerecht"], uurTitel = h => opKaart(h)?.[0] || h.n;
 function intro() {
-  const h = UREN[R.i], d = DOEL[h.mini], g = opKaart(h), titel = h.kop || uurTitel(h); hud(); if (h.gerecht && !S.menu.includes(h.u)) { S.menu.push(h.u); bewaar(); }
+  const h = UREN[R.i], d = DOEL[h.mini], g = opKaart(h), titel = h.kop || uurTitel(h); hud(); if (h.gerecht && !S.menu.includes(h.u)) { S.menu.push(h.u); bewaar(); hud(); bons($("#b-menu")); }
   const knop = `<button class="knop rood" id="kom">${esc(h.b || "Ik durf!")}</button>`;
   toon1(h.mini ? `<div class="minigame ${titel.length > 15 ? "lang" : ""}"><b role="heading" aria-level="2">${esc(titel)}</b></div>${g ? `<p>${esc(g[1])}</p>` : ""}<div class="doel"><img src="${icon(hoger(d), !S.bezit.includes(d))}" alt=""><span>${esc(h.t)}</span></div>${knop}` : `<h2>${esc(titel)}</h2><p>${esc(g ? g[1] : h.t)}</p>${knop}`, h.mini ? "spel" : "entree");
   if (h.mini && R.i && !donker()) setTimeout(() => sfx("buit"), 350);
@@ -681,6 +686,7 @@ const GROENTE = [
   P => { P.o(0, 0, 25, 25, "#7cc142"); P.s("M0 -25C-18 -18 -24 0 -14 18C-4 8 0 -8 0 -25ZM0 -25C18 -18 24 0 14 18C4 8 0 -8 0 -25Z", "#a5dc6a", 2.5); }
 ];
 const VINGER = P => { P.s("M-9 -30C-9 -40 9 -40 9 -30V2C20 -2 26 6 24 18C22 32 8 36 -6 34C-20 32 -22 14 -9 8Z", "#f2b98a"); P.b(-5, -34, 10, 12, 5, "#ffd9d4", 2); P.b(-11, -14, 22, 11, 2, "#fff1d0", 2.5); };
+const FLES = "M13 4H27V17C27 23 35 25 35 33V60Q35 67 28 67H12Q5 67 5 60V33C5 25 13 23 13 17Z";
 const MINI = {
   oven() { // stop de wijzer als de kip goudbruin is
     toon1(`${TIJD}<canvas id="veld" class="ruit" aria-hidden="true"></canvas><div class="oven"><span>Rauw</span><b>Goudbruin</b><span>Kool</span><i></i></div><button class="knop rood" id="stop">Eruit!</button>`);
@@ -771,13 +777,14 @@ const MINI = {
     });
   },
   heat() { // tik zo snel als je kunt melk weg terwijl de hitte stijgt
-    toon1(`${TIJD}<div class="hitte" role="img" aria-label="Hittemeter. Rechts is het rood."><i></i><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2C14 7 20 9 20 15a8 8 0 0 1-16 0C4 11 7 10 8 6c2 1 3 3 3 5 2-2 3-5 2-9Z"/></svg>Hitte</b><em>Te heet!</em></div><button class="knop rood" id="melk">Slok melk</button>`);
-    let h = 45, klaar = false, piek = 0, golf = 0; const bar = $(".hitte i"); mood = "sip";
-    const t = timer(9, () => { klaar = true; R.heat = true; uitslag({ basis: Math.round(250 - Math.max(0, piek - 50) * 2.4), item: piek < 70 ? "draak" : null, tekst: piek < 70 ? "Geen druppel zweet." : "Je oren roken nog na." }); });
-    lus(bar, (f, d) => { if (klaar) return false; if (golf < 2 && f > 3 + golf * 3) { golf++; h += 12; knal("HEET!"); paneel.classList.remove("schud"); void paneel.offsetWidth; paneel.classList.add("schud"); } // hittegolf
-      h = klem(h + d * (27 + f * 2), 0, 100); piek = Math.max(piek, h); bar.style.clipPath = `inset(0 ${100 - h}% 0 0)`; bar.parentElement.classList.toggle("rood", h >= 70); // het rood begint bij 70: wie eronder blijft, wint de Babydraak
-      mood = h > 50 ? "heet" : "sip"; if (h > 70 && d) sneeuwpluim((Math.random() - .5) * 30, figY - 170, 1, ["#ff7a00", "#ffd000", "#e3170a"]); if (h >= 100) { klaar = true; t.stop(); R.melk = true; uitslag({ basis: 60 + Math.round(f * 11), tekst: `${Math.round(f)} seconden vuur gespuwd.` }); return false; } });
-    const b = $("#melk"), slok = () => { h -= 6; sfx("slok"); }; b.onpointerdown = e => { e.preventDefault(); slok(); }; b.onkeydown = e => { if ((e.key == " " || e.key == "Enter") && !e.repeat) slok(); };
+    toon1(`${TIJD}<div class="hitte" role="img" aria-label="Hittemeter. Rechts is het rood."><i></i><b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2C14 7 20 9 20 15a8 8 0 0 1-16 0C4 11 7 10 8 6c2 1 3 3 3 5 2-2 3-5 2-9Z"/></svg>Hitte</b><em>Te heet!</em></div><button class="knop rood tik" id="melk"><svg class="fles" viewBox="0 0 40 70" aria-hidden="true"><defs><clipPath id="flesvorm"><path d="${FLES}"/></clipPath></defs><path d="${FLES}" fill="#cfe6f5"/><g clip-path="url(#flesvorm)"><rect class="vol" y="14" width="40" height="56" fill="#fff"/></g><path d="${FLES}" fill="none"/><path d="M12 3h16v8H12Z" fill="#e3170a"/></svg><span>Slok melk</span><svg class="vinger" viewBox="0 0 54 58" aria-hidden="true"><path d="M18 31V9a5.500 5.500 0 0 1 11 0v14c3-2 7-1 8 2 3-1 6 0 7 3 3 0 5 2 5 5v6c0 9-6 15-15 15h-3c-6 0-10-3-13-7L8 38c-2-5 4-9 7-5Z"/></svg></button>`);
+    // De klok en de hitte wachten op je eerste slok. De vinger tikt voor tot je het doorhebt, en komt terug als je stilvalt
+    let h = 45, klaar = false, piek = 0, golf = 0, n = 0, stil = 0, t = null; const bar = $(".hitte i"), b = $("#melk"), vol = b.querySelector(".vol"), fles = b.querySelector(".fles"); mood = "sip";
+    const start = () => { t = timer(9, () => { klaar = true; R.heat = true; uitslag({ basis: Math.round(250 - Math.max(0, piek - 50) * 2.4), item: piek < 70 ? "draak" : null, tekst: piek < 70 ? "Geen druppel zweet." : "Je oren roken nog na." }); });
+    lus(bar, (f, d) => { if (klaar) return false; b.classList.toggle("tik", n < 4 || (stil += d) > .8); if (golf < 2 && f > 3 + golf * 3) { golf++; h += 12; knal("HEET!"); paneel.classList.remove("schud"); void paneel.offsetWidth; paneel.classList.add("schud"); } // hittegolf
+      h = klem(h + d * (27 + f * 2) * Math.min(1, .35 + f * .3), 0, 100); piek = Math.max(piek, h); bar.style.clipPath = `inset(0 ${100 - h}% 0 0)`; bar.parentElement.classList.toggle("rood", h >= 70); // het rood begint bij 70: wie eronder blijft, wint de Babydraak
+      mood = h > 50 ? "heet" : "sip"; if (h > 70 && d) sneeuwpluim((Math.random() - .5) * 30, figY - 170, 1, ["#ff7a00", "#ffd000", "#e3170a"]); if (h >= 100) { klaar = true; t.stop(); R.melk = true; uitslag({ basis: 60 + Math.round(f * 11), tekst: `${Math.round(f)} seconden vuur gespuwd.` }); return false; } }); };
+    const slok = () => { if (klaar) return; if (!t) start(); n++; stil = 0; h -= 6; sfx("slok"); vol.style.transform = `translateY(${n % 9 * 5.5}px)`; bons(fles); sneeuwpluim(n % 2 ? -46 : 46, figY - 95, 2, ["#fff", "#dff1ff"]); }; b.onpointerdown = e => { e.preventDefault(); slok(); }; b.onkeydown = e => { if ((e.key == " " || e.key == "Enter") && !e.repeat) slok(); };
   },
   bed() { // tik de kinderen die overeind komen terug in bed
     toon1(`${TIJD}<canvas id="veld" tabindex="0" aria-label="Zes bedden. Met de toetsen 1 tot en met 6 stop je iemand in."></canvas>`);
@@ -1036,11 +1043,11 @@ function uitslag(o) {
 /* ---------- einde ---------- */
 function einde() {
   const r = R; ligt = true; mood = ""; sfx("buit"); sneeuwpluim(0, figY - 160, 60, FEEST); knal("ZZZ!"); hud();
-  const l = rang(), plek = l.findIndex(v => v.ik) + 1;
+  const l = rang(), plek = l.findIndex(v => v.ik) + 1, gerechten = menuStand();
   // één volgend doel: eerst naar de helft van je verzameling, daarna een item dat je nog niet hebt, met hoe je eraan komt
   const n = aantalItems(S.bezit), mijl = [[Math.ceil(ITEMS.length / 4), "een kwart"], [Math.ceil(ITEMS.length / 2), "de helft"]].find(([m]) => n < m), nog = mijl && mijl[0] - n, mis = !mijl && wissel(ITEMS.filter(x => !S.bezit.includes(x.id) && x.id != "kabouter"))[0];
-  toon1(`<h2>Tien uur. Naar bed!</h2><p class="punten">${r.p} BLING</p><p class="klein">${!r.oud ? "Je eerste ronde zit erop." : r.p > r.oud ? `Nieuw record! Het was ${r.oud}.` : `Je record blijft ${r.oud}.`}${l.length > 1 ? ` Plek ${plek} van ${l.length}.` : ""} ${mijl ? `Nog ${nog} ${nog == 1 ? "item" : "items"} en je hebt ${mijl[1]}.` : mis ? "" : "Je collectie is compleet!"}</p>${mis ? `<p class="tip"><img src="${icon(mis.id, true)}" alt=""><span>Volgende buit: ${esc(/^\d/.test(mis.h) ? `speel ${mis.h}` : mis.h)}</span></p>` : ""}${r.nieuw.length ? `<div class="oogst">${[...r.nieuw].sort((a, b) => ITEM[b].q - ITEM[a].q).map(id => `<img class="${klasse(ITEM[id])}" src="${icon(id)}" alt="${esc(ITEM[id].n)}" title="${esc(ITEM[id].n)}">`).join("")}</div>` : ""}<button class="knop rood" id="bord">Pronkkast</button><button class="knop twee lus" id="nog">${LUS}Speel nog een keer!</button>`, "slot"); // kledingkast en hoofdmenu zitten in de balk bovenaan
-  K("bord", () => scorebord()); K("nog", () => { begin(); nieuweRonde(); });
+  toon1(`<h2>Tien uur. Naar bed!</h2><p class="punten">${r.p} BLING${r.oud && r.p > r.oud ? `<em>Nieuw record!</em>` : ""}</p><p class="klein">${!r.oud ? "Je eerste ronde zit erop." : r.p > r.oud ? "" : `Je record blijft ${r.oud}.`}${l.length > 1 ? ` Plek ${plek} van ${l.length}.` : ""} ${mijl ? `Nog ${nog} ${nog == 1 ? "item" : "items"} en je hebt ${mijl[1]}.` : mis ? "" : "Je collectie is compleet!"}</p>${mis ? `<p class="tip"><img src="${icon(mis.id, true)}" alt=""><span>Volgende buit: ${esc(/^\d/.test(mis.h) ? `speel ${mis.h}` : mis.h)}</span></p>` : ""}${r.nieuw.length ? `<div class="oogst">${[...r.nieuw].sort((a, b) => ITEM[b].q - ITEM[a].q).map(id => `<img class="${klasse(ITEM[id])}" src="${icon(id)}" alt="${esc(ITEM[id].n)}" title="${esc(ITEM[id].n)}">`).join("")}</div>` : ""}<button class="knop rood" id="kaart">${KAARTJE}<span>Bekijk je kerstmenu!<small>${gerechten < GANGEN.length ? `${gerechten} van ${GANGEN.length} gerechten vrijgespeeld` : `Alle ${GANGEN.length} gerechten vrijgespeeld`}</small></span></button><div class="verder"><button class="knop" id="nog">${LUS}Speel nog een keer!</button><button class="knop" id="bord">${BEKER}Pronkkast</button><button class="knop" id="huis">${HUIS}Hoofdmenu</button></div>`, "slot"); hud();
+  K("kaart", menukaart); K("bord", () => scorebord()); K("huis", begin); K("nog", () => { begin(); nieuweRonde(); });
 }
 
 /* ---------- groot vel ---------- */
@@ -1102,7 +1109,7 @@ const outfit = k => S.look.wie == k ? S.look : S.vrienden.filter(v => v.look.wie
 const vulMakers = () => { vel.querySelectorAll("[data-makers]").forEach(e => e.innerHTML = JSON.parse(e.dataset.makers).map(k => foto(outfit(k))).join("")); vulKaarten(vel); };
 function menukaart() {
   if (LIVE && Date.now() - laatst > 5000) haal(); // nieuwe outfits ophalen, opBord ververst de foto's
-  const gangen = UREN.flatMap((h, i) => [h.gerecht, h.gerecht2].filter(Boolean).map(g => ({ u: h.u, i, g }))), dicht = gangen.filter(x => !S.menu.includes(x.u));
+  const gangen = GANGEN, dicht = gangen.filter(x => !S.menu.includes(x.u));
   const volgende = dicht.find(x => x.i >= (S.run?.i || 0)) || dicht[0]; // eerst wat er in deze ronde nog komt
   const hint = !volgende ? "Je kerstmenu is compleet!"
     : !volgende.i ? "Start een ronde om het eerste gerecht uit te pakken."
