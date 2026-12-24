@@ -1,6 +1,6 @@
-/* Het gevecht in beeld: animaties, geluid, knoppen en de ladder. De regels staan in gevecht-regels.js.
+/* Het gevecht in beeld: animaties, geluid, knoppen en de ranglijst. De regels staan in gevecht-regels.js.
    Deze pagina LEEST je vechter en je vrienden uit de opslag van het spel en de outfits van iedereen uit de Pronkkast, maar schrijft daar nooit in.
-   De eigen stand (wie je al verslagen hebt) staat onder een eigen sleutel. Alleen een gevecht op twee telefoons gaat over internet, zie gevecht-live.js. */
+   De ranglijst en je instellingen staan onder een eigen sleutel. Over internet gaan een gevecht op twee telefoons en de ranglijst, zie gevecht-live.js. */
 {
 const $ = s => document.querySelector(s), esc = t => String(t).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
 const paneel = $("#paneel"), vel = $("#vel"), stand = $("#stand"), kalm = matchMedia("(prefers-reduced-motion: reduce)").matches, klem = klem1;
@@ -11,11 +11,11 @@ let S = {}, spelTekst; // de stand van het spel
 function leesSpel() { let t = null; try { t = localStorage.getItem("niet-inkakken-2"); } catch { } if (t === spelTekst) return false; spelTekst = t; try { S = JSON.parse(t) || {}; } catch { S = {}; } return true; }
 leesSpel();
 const EIGEN = "vriendenkerst-gevecht-1";
-let G = { verslagen: [], rondje: 0, geluid: S.geluid !== false }; try { Object.assign(G, JSON.parse(localStorage.getItem(EIGEN))); } catch { } if (!Array.isArray(G.verslagen)) G.verslagen = [];
+let G = { geluid: S.geluid !== false }; try { Object.assign(G, JSON.parse(localStorage.getItem(EIGEN))); } catch { } G.stand = schoneStand(G.stand); for (const k of ["wacht", "gemeld"]) if (!Array.isArray(G[k])) G[k] = []; // stand = van internet, wacht = uitslagen die nog verstuurd moeten worden, gemeld = al geteld
 const bewaar = () => { try { localStorage.setItem(EIGEN, JSON.stringify(G)); } catch { } };
 // alleen spullen die bestaan en op de goede plek zitten
 const netjes = l => { const o = { wie: l.wie, eigen: Array.isArray(l.eigen) ? l.eigen : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ...LEEG }; for (const s in LEEG) if (ITEM[l[s]]?.s == s) o[s] = l[s]; return o; };
-const speler = (v, ik) => ({ sleutel: v.look.wie == ZELF ? "eigen " + v.id : "kaart " + v.look.wie, wie: v.look.wie, look: netjes(v.look), naam: PERSONEN[v.look.wie]?.n || v.naam || "Onbekend", bling: blingVanSpeler(v), ik });
+const speler = (v, ik) => ({ id: v.id, sleutel: v.look.wie == ZELF ? "eigen " + v.id : "kaart " + v.look.wie, wie: v.look.wie, look: netjes(v.look), naam: PERSONEN[v.look.wie]?.n || v.naam || "Onbekend", bling: blingVanSpeler(v), ik });
 // een code uit de Pronkkast: wie, welke spullen aan en hoeveel BLING. Zelfde opbouw als leesCode in spel.js; verandert die, dan deze ook
 function leesKast(t) {
   const b = []; let v = 0, n = 0; for (const c of String(t)) { const k = "abcdefghijklmnopqrstuvwxyz234567".indexOf(c); if (k < 0) return null; v = (v << 5 | k) & 0xffff; n += 5; if (n > 7) b.push(v >> (n -= 8) & 255); }
@@ -25,16 +25,20 @@ function leesKast(t) {
   return { id: c[0] << 8 | c[1], look, p: c[13] << 8 | c[14], bezit: [...bezit(16, ""), ...(rijk ? bezit(16 + heb, "g-") : [])], naam: new TextDecoder().decode(new Uint8Array(c.slice(eind))).replace(/[\u0000-\u001f\ufffd]/g, "").trim().slice(0, 14) };
 }
 // Wie er meedoen: eerst jij zoals je in deze browser staat, dan de Pronkkast, dan vrienden die het spel hier al kende, en de rest in hun gewone kleren.
-// ladder = van weinig naar veel BLING, en Tom Sjalom als laatste. Als hij komt.
-let mijzelf, allen, ladder, scherm = null; // scherm = tekent het keuzescherm dat open staat opnieuw
+// Tegen de computer is iemand zo sterk als zijn punten. Heeft die nog niet gevochten, dan telt de BLING, met Tom Sjalom als sterkste. Als hij komt.
+let mijzelf, allen, scherm = null; // scherm = tekent het keuzescherm dat open staat opnieuw
 function stelOp() {
   mijzelf = S.look && (PERSONEN[S.look.wie] || S.look.wie === ZELF) ? speler({ id: S.id, naam: S.naam, look: S.look, bezit: S.bezit, p: S.best?.p }, true) : null;
   const l = mijzelf ? [mijzelf] : []; for (const v of Array.isArray(G.kast) ? G.kast.map(leesKast) : []) if (v) { const s = speler(v); if (!l.some(x => x.sleutel == s.sleutel)) l.push({ ...s, kast: true }); }
   for (const v of S.vrienden || []) if (v?.look && (PERSONEN[v.look.wie] || v.look.wie === ZELF)) { const s = speler(v), k = l.findIndex(x => x.sleutel == s.sleutel); if (k < 0) l.push(s); else if (!l[k].ik && !l[k].kast && s.bling > l[k].bling) l[k] = s; }
   PERSONEN.forEach((_, wie) => { if (!l.some(x => x.wie == wie)) l.push(speler({ look: { wie }, bezit: [] })); });
   allen = l.sort((a, b) => (a.wie == ZELF) - (b.wie == ZELF) || a.wie - b.wie);
-  ladder = allen.filter(s => !s.ik).sort((a, b) => (a.wie == TOM) - (b.wie == TOM) || a.bling - b.bling || a.wie - b.wie);
+  const st = nuStand(); for (const k in st) if (k[0] == "e" && !allen.some(s => s.sleutel == k)) allen.push(speler({ id: +k.slice(6), naam: st[k][3], look: { wie: ZELF }, bezit: [] })); // wel gevochten, maar niet (meer) in de Pronkkast
+  const op = allen.filter(s => s.wie != TOM).sort((a, b) => a.bling - b.bling || a.wie - b.wie); allen.forEach(s => s.kracht = s.wie == TOM ? 1250 : 800 + Math.round(350 * op.indexOf(s) / Math.max(1, op.length - 1)));
 }
+// de stand met jouw nog niet verstuurde gevechten er alvast bij
+function nuStand() { const s = JSON.parse(JSON.stringify(G.stand)); G.wacht.forEach(u => verreken(s, u)); return s; }
+const plek = (st, k) => st[k] ? 1 + Object.keys(st).filter(x => st[x][0] > st[k][0]).length : 0, zwaarte = (s, st) => st[s.sleutel]?.[0] ?? s.kracht;
 stelOp();
 const opnieuw = () => { stelOp(); if (scherm) { const y = vel.scrollTop; scherm(); vel.scrollTop = y; } };
 // haalt de codes op en onthoudt ze voor de volgende keer. We vragen het met een losse sleutel: dan geeft het script alleen de lijst en verandert er niets
@@ -44,9 +48,23 @@ async function haalKast() {
   try { const a = await (await fetch(SCORE_URL, { method: "POST", body: JSON.stringify({ actie: "haal", sleutel: "s" + nieuwToken() }), signal: stop.signal })).json(); if (a.ok && Array.isArray(a.lijst) && JSON.stringify(a.lijst) != JSON.stringify(G.kast)) { G.kast = a.lijst.slice(0, 60); bewaar(); opnieuw(); } } catch { kastTijd = 0; } finally { clearTimeout(klok); }
 }
 // kom je terug uit het spel, dan trekken we meteen je nieuwe spullen aan
-const terugHier = () => { if (document.hidden) return; if (leesSpel()) opnieuw(); haalKast(); };
+const terugHier = () => { if (document.hidden) return; if (leesSpel()) opnieuw(); haalKast(); haalStand(); };
 document.addEventListener("visibilitychange", terugHier); addEventListener("pageshow", e => { if (e.persisted) terugHier(); }); addEventListener("storage", e => { if (e.key == "niet-inkakken-2") terugHier(); });
-const kundeVan = s => klem(.2 + .5 * ladder.findIndex(x => x.sleutel == s.sleutel) / Math.max(1, ladder.length - 1) + G.rondje * .08, .2, .9);
+const kundeVan = punten => klem(.5 + (punten - 1000) / 1000, .2, .9);
+// Stuurt uitslagen die nog wachten en haalt de stand op. Kent het script de ranglijst nog niet, of is er geen internet, dan blijft alles hier staan tot het wel kan
+let standBezig = false;
+async function haalStand() {
+  if (!LIVE_URL || standBezig) return; standBezig = true; const was = JSON.stringify(nuStand());
+  try {
+    for (let n = 0; n < 200; n++) { const u = G.wacht[0], a = await liveRoep(u ? { actie: "uitslag", ...u } : { actie: "stand" }); if (u && (a.ok || a.fout == "uitslag")) G.wacht = G.wacht.filter(x => x.id != u.id); if (a.ok) G.stand = schoneStand(a.stand); bewaar(); if (!u || !a.ok && a.fout != "uitslag") break; }
+  } catch { } finally { standBezig = false; } if (JSON.stringify(nuStand()) != was) opnieuw();
+}
+// telt een gevecht één keer mee, ook als je tussendoor herlaadt. Geeft wat jij erbij kreeg en op welke plek je nu staat
+function meldUitslag(u, kant = 0) {
+  const al = G.gemeld.find(x => x[0] == u.id); if (al) return al; const st = nuStand(), d = verreken(st, u), uit = [u.id, kant ? -d : d, plek(st, kant ? u.b : u.a)];
+  G.gemeld = [...G.gemeld.slice(-19), uit]; if (!kant) G.wacht.push(u); while (G.wacht.length > 100) verreken(G.stand, G.wacht.shift()); bewaar(); setTimeout(haalStand, kant ? 5000 : 0); return uit; // live meldt de uitdager het voor allebei
+}
+const puntenTekst = u => u ? `<em class="punt">${u[1] > 0 ? "+" + u[1] : "−" + -u[1]} ${Math.abs(u[1]) == 1 ? "punt" : "punten"}, je staat op plek ${u[2]}</em>` : "";
 
 /* ---------- geluid, net als in het spel ---------- */
 let ac, uit, dim, bron, muziekbuf;
@@ -361,8 +379,8 @@ async function beurt(a, b, A, B, duo) {
 const kantVan = x => x.mens ? L.kant : 1 - L.kant;
 // zijn we na herladen weer bij, dan mogen de animaties weer aan
 function bijgewerkt() { if (spoed && L.nr >= L.log.length) spoed = false; }
-async function vecht(sa, sb, kunde, live) { // kunde leeg = samen op één telefoon, live = het bericht dat dit gevecht begint
-  if (!live) sluitLijn(); stop(); if (live) spoed = L.log.length > L.nr; const duo = kunde == null && !live, maak = (s, kant, mens) => ({ v: maakVechter(s), p: pop(s.look, kant), mens, kunde, s }), A = maak(sa, 1, true), B = maak(sb, -1, duo);
+async function vecht(sa, sb, kunde, live, zwaar) { // kunde leeg = samen op één telefoon, live = het bericht dat dit gevecht begint
+  if (!live) sluitLijn(); stop(); if (live) spoed = L.log.length > L.nr; const duo = kunde == null && !live, maak = (s, kant, mens) => ({ v: maakVechter(s), p: pop(s.look, kant), mens, kunde, zwaar, s }), A = maak(sa, 1, true), B = maak(sb, -1, duo);
   vel.hidden = true; $("#titel").hidden = $("#geluid").hidden = true; stand.hidden = false; kamerNr = KAMERS[(live && !L.kant || !live ? sb : sa).wie] ?? KAMER_EIGEN; kamer = null; wakker(duo || live); poppen = [A.p, B.p]; for (const x of [A, B]) x.p.bezig = true;
   werkBij(A, B); zeg(`${A.v.naam} tegen ${B.v.naam}`); sfx("start");
   await Promise.all([A, B].map(x => { const p = x.p, x1 = p.x, b1 = p.bx; return tw(700, t => { p.x = tussen(x1 - p.kant * hw, x1, zacht(t)); p.bx = tussen(b1 - p.kant * hw, b1, zacht(t)); p.y = -Math.abs(Math.sin(t * Math.PI * 4)) * 16; p.rot = Math.sin(t * 12.5) * .09 * (1 - t); }); }));
@@ -380,12 +398,9 @@ async function vecht(sa, sb, kunde, live) { // kunde leeg = samen op één telef
 function einde(a, b, A, B, duo) {
   const knop = (id, t, kl = "") => `<button class="knop ${kl}" id="${id}">${t}</button>`; paneel.className = "";
   if (duo) { paneel.innerHTML = `<p class="zeg">${esc(a.v.naam)} wint. ${esc(b.v.naam)} is ingekakt.</p><div class="vier">${knop("e-weer", "Revanche!", "geel")}${knop("e-kies", "Anderen")}</div>`; $("#e-weer").onclick = () => vecht(A.s, B.s); $("#e-kies").onclick = () => kiesTwee(); return; }
-  if (a == A) {
-    if (!G.verslagen.includes(B.s.sleutel)) G.verslagen.push(B.s.sleutel); bewaar(); const nu = volgende();
-    paneel.innerHTML = `<p class="zeg">${nu ? `${esc(b.v.naam)} is ingekakt. Jij niet.` : "Iedereen is ingekakt. Behalve jij."}</p><div class="vier">${nu ? knop("e-door", `Volgende<small>${esc(nu.naam)}</small>`, "geel") : knop("e-rond", "Nog een rondje<small>maar lastiger</small>", "geel")}${knop("e-lijst", "De ladder")}</div>`;
-    if (nu) $("#e-door").onclick = () => vecht(mijzelf, nu, kundeVan(nu)); else $("#e-rond").onclick = () => { G.verslagen = []; G.rondje++; bewaar(); toonLadder(); };
-  } else { paneel.innerHTML = `<p class="zeg">Je bent ingekakt. ${esc(a.v.naam)} niet.</p><div class="vier">${knop("e-weer", "Nog een keer!", "geel")}${knop("e-lijst", "De ladder")}</div>`; $("#e-weer").onclick = () => vecht(mijzelf, B.s, B.kunde); }
-  $("#e-lijst").onclick = toonLadder;
+  const won = a == A, u = A.s.ik && SLEUTEL_OK.test(A.s.sleutel) ? meldUitslag({ id: nieuwToken(), a: A.s.sleutel, an: A.s.naam, b: B.s.sleutel, zwaar: B.zwaar, won, live: false }) : null;
+  paneel.innerHTML = `<p class="zeg">${won ? `${esc(b.v.naam)} is ingekakt. Jij niet.` : `Je bent ingekakt. ${esc(a.v.naam)} niet.`}${puntenTekst(u)}</p><div class="vier">${knop("e-weer", won ? "Nog een keer" : "Revanche!", won ? "" : "geel")}${knop("e-lijst", "Iemand anders", won ? "geel" : "")}</div>`;
+  $("#e-weer").onclick = () => tegen(A.s, B.s); $("#e-lijst").onclick = () => toonRang(A.s);
 }
 
 /* ---------- op twee telefoons ---------- */
@@ -413,9 +428,9 @@ const klaarLive = t => { sluitLijn(); bericht(t, [["Verder", begin, "geel"]]); }
 function uitBericht(m) {
   const wie = m?.look?.wie; if (!m || m.v !== LIVE_VERSIE || !(PERSONEN[wie] || wie === ZELF)) return null;
   const e = Array.isArray(m.look.eigen) ? m.look.eigen : [], eigen = SLEUTELS.map((s, k) => klem(e[k] | 0, 0, OPTIES[s].length - 1));
-  return { sleutel: "live", wie, look: netjes({ ...m.look, eigen }), naam: PERSONEN[wie]?.n || String(m.naam || "Onbekend").slice(0, 14) };
+  return { sleutel: wie === ZELF ? "eigen " + (m.id | 0) : "kaart " + wie, telt: m.ik === 1, wie, look: netjes({ ...m.look, eigen }), naam: PERSONEN[wie]?.n || String(m.naam || "Onbekend").slice(0, 14) };
 }
-const hallo = s => ({ v: LIVE_VERSIE, naam: s.naam, look: s.look, zaad: nieuwZaad() });
+const hallo = s => ({ v: LIVE_VERSIE, naam: s.naam, look: s.look, id: s.id, ik: s.ik ? 1 : 0, zaad: nieuwZaad() });
 async function daagUit(s) {
   bericht("Ring klaarzetten...", [["Terug", begin]], [pop(s.look, 0)]); const token = nieuwToken(), m = hallo(s), hier = paneel.firstChild;
   const a = await probeer({ actie: "maak", token, bericht: m }); if (!hier.isConnected) return; // je bent al ergens anders heen
@@ -448,28 +463,34 @@ async function doeMee(k, s, van) {
   lijn({ kamer: k, token, kant: 1 }); L.log[0] = van; L.log[1] = m; startLive();
 }
 function startLive() {
-  const ik = uitBericht(L.log[L.kant]), jij = uitBericht(L.log[1 - L.kant]); if (!ik || !jij) return klaarLive("Ververs allebei even de pagina."); L.nr = 2; vecht(ik, jij, null, L.log[0]);
+  const ik = uitBericht(L.log[L.kant]), jij = uitBericht(L.log[1 - L.kant]); if (!ik || !jij) return klaarLive("Ververs allebei even de pagina."); L.nr = 2; haalStand(); vecht(ik, jij, null, L.log[0]);
 }
 function eindeLive(a, b, A, B) {
   paneel.className = ""; const l = L, mijn = l.nr + l.kant, t = a == A ? `${b.v.naam} is ingekakt. Jij niet.` : `Je bent ingekakt. ${a.v.naam} niet.`;
   const weer = async () => { if (!l.log[mijn]) l.stuur(mijn, { weer: 1, zaad: nieuwZaad() }); zeg(`Wachten op ${B.v.naam}...`); await l.wacht(l.nr + 1 - l.kant); if (l == L) revanche(A, B); };
+  const [x, y] = l.kant ? [B, A] : [A, B], u = x.s.telt && y.s.telt && x.s.sleutel != y.s.sleutel && SLEUTEL_OK.test(x.s.sleutel) && SLEUTEL_OK.test(y.s.sleutel) ? meldUitslag({ id: l.kamer + l.nr, a: x.s.sleutel, an: x.s.naam, b: y.s.sleutel, bn: y.s.naam, won: a == x, live: true }, l.kant) : null; // alleen als je allebei met je eigen vechter speelt
   if (l.log[mijn]) return weer();
-  paneel.innerHTML = `<p class="zeg">${esc(t)}</p><div class="vier"><button class="knop geel" id="e-weer">Revanche!</button><button class="knop" id="e-stop">Stoppen</button></div>`; $("#e-weer").onclick = () => { sfx("klik"); weer(); }; $("#e-stop").onclick = begin;
+  paneel.innerHTML = `<p class="zeg">${esc(t)}${puntenTekst(u)}</p><div class="vier"><button class="knop geel" id="e-weer">Revanche!</button><button class="knop" id="e-stop">Stoppen</button></div>`; $("#e-weer").onclick = () => { sfx("klik"); weer(); }; $("#e-stop").onclick = begin;
 }
 const revanche = (A, B) => { const m = L.log[L.nr]; L.nr += 2; vecht(A.s, B.s, null, m); };
 
 /* ---------- schermen ---------- */
-const volgende = () => ladder.find(s => !G.verslagen.includes(s.sleutel));
+// tegen de computer, die speelt voor de ander
+const tegen = (ik, s) => { const zwaar = zwaarte(s, nuStand()); haalStand(); vecht(ik, s, kundeVan(zwaar), null, zwaar); };
 function kop(s, b) { // kop en schouders, voor de lijsten
   const c = mk(b, b), q = c.getContext("2d"), k = b / 250, [m, n, o] = DECOR[uiterlijk(s.look)[8]] || DECOR[0], r = q.createRadialGradient(b / 2, b / 2, 0, b / 2, b / 2, b * .7); r.addColorStop(0, m); r.addColorStop(.5, n); r.addColorStop(1, o); q.fillStyle = r; q.fillRect(0, 0, b, b); straal(q, b / 2, b / 2, b, 18, "#ffffff22");
   q.scale(k, k); q.translate(12, 34); q.translate(112, 220); q.scale(.86, .86); q.translate(-112, -220); figuur(pen(q, 1.2), { ...s.look, maatje: null }, 0, "", true); return c;
 }
 const lijst = (titel, inhoud) => { vel.innerHTML = `<div><header><h2>${titel}</h2><button class="knop" id="v-terug">Terug</button></header>${inhoud}</div>`; vel.hidden = false; vel.scrollTop = 0; $("#v-terug").onclick = () => { sfx("klik"); begin(); }; };
-function toonLadder() {
-  scherm = toonLadder;
-  const nu = volgende(), n = s => Object.keys(LEEG).filter(k => s.look[k]).length, spullen = s => n(s) ? `draagt ${n(s)} ${n(s) > 1 ? "spullen" : "ding"}` : "in eigen kleren";
-  lijst("De ladder", ladder.map((s, k) => [s, k]).reverse().map(([s, k]) => { const weg = G.verslagen.includes(s.sleutel); return `<div class="trede ${s == nu ? "nu" : weg ? "" : "dicht"}"><div data-kop="${k}"></div><div><b>${esc(s.naam)}</b><span>${weg ? "ingekakt" : s.wie == TOM ? "als hij komt" : spullen(s)}</span></div>${s == nu ? `<button class="knop geel" data-tegen="${k}">Vecht!</button>` : weg ? `<button class="knop" data-tegen="${k}">Weer</button>` : ""}</div>`; }).join(""));
-  vel.querySelectorAll("[data-kop]").forEach(e => e.append(kop(ladder[e.dataset.kop], 150))); vel.querySelectorAll("[data-tegen]").forEach(e => e.onclick = () => vecht(mijzelf, ladder[e.dataset.tegen], kundeVan(ladder[e.dataset.tegen]))); vel.querySelector(".nu")?.scrollIntoView({ block: "center" });
+// De ranglijst is ook de plek waar je kiest tegen wie je vecht. Bovenaan staat de beste, onderaan wie nog niet gevochten heeft
+function toonRang(ik) {
+  if (!ik || ik.ik) ik = mijzelf || ik; scherm = () => toonRang(ik); const st = nuStand(), p = s => st[s.sleutel], mijn = p(ik)?.[0] ?? PUNTEN_START;
+  const l = [...allen].sort((a, b) => !p(a) - !p(b) || (p(a) ? p(b)[0] - p(a)[0] : (b.sleutel == ik.sleutel) - (a.sleutel == ik.sleutel) || b.kracht - a.kracht));
+  lijst("Wie durf je aan?", (ik.ik ? "" : `<p class="tip">Punten verdien je met <a href="index.html">je eigen vechter</a>.</p>`) + l.map((s, k) => {
+    const r = p(s), n = r ? plek(st, s.sleutel) : 0, zelf = s.sleutel == ik.sleutel;
+    return `<div class="trede${zelf ? " nu" : ""}"><div data-kop="${k}">${n ? `<i class="plek p${n}">${n}</i>` : ""}</div><div><b>${esc(s.naam)}</b><span>${r ? `${r[0]} punten` : s.wie == TOM ? "als hij komt" : "nog niet gevochten"}</span></div>${zelf ? `<em>${ik.ik ? "jij" : "je vechter"}</em>` : `<button class="knop${n == 1 ? " geel" : ""}" data-tegen="${k}" aria-label="Vecht tegen ${esc(s.naam)}">Vecht!${ik.ik ? `<small>+${puntenErbij(mijn, zwaarte(s, st), true)}</small>` : ""}</button>`}</div>`;
+  }).join(""));
+  vel.querySelectorAll("[data-kop]").forEach(e => e.prepend(kop(l[e.dataset.kop], 150))); vel.querySelectorAll("[data-tegen]").forEach(e => e.onclick = () => tegen(ik, l[e.dataset.tegen]));
 }
 const kaarten = een => `<div class="kaarten">${allen.map((s, k) => `<button class="kaart" data-k="${k}" ${s == een ? "disabled" : ""}><span></span>${esc(s.naam)}</button>`).join("")}</div>`;
 function kiesTwee(een) {
@@ -484,9 +505,9 @@ function kiesEen(titel, dan, terug) {
 function begin() {
   sluitLijn(true); stop(); wakker(false); scherm = begin; vel.hidden = stand.hidden = true; $("#titel").hidden = $("#geluid").hidden = false; kamerNr = KAMER_EIGEN; kamer = null;
   poppen = mijzelf ? [pop(mijzelf.look, 0)] : [pop(allen[0].look, 1), pop(allen[6].look, -1)];
-  paneel.className = "twee"; paneel.innerHTML = `${mijzelf ? `<button class="knop geel groot" id="b-alleen">Vecht je naar boven</button>` : `<a class="knop groot" href="index.html">Kies eerst je vechter</a>`}${LIVE_URL ? `<div class="vier"><button class="knop" id="b-duo">Samen<small>op één telefoon</small></button><button class="knop" id="b-live">Uitdagen<small>ieder op een eigen telefoon</small></button></div>` : `<button class="knop${mijzelf ? "" : " geel"} groot" id="b-duo">Samen op één telefoon</button>`}`;
-  if (mijzelf) $("#b-alleen").onclick = () => { sfx("klik"); toonLadder(); }; $("#b-duo").onclick = () => { sfx("klik"); kiesTwee(); }; if (LIVE_URL) $("#b-live").onclick = () => { sfx("klik"); mijzelf ? daagUit(mijzelf) : kiesEen("Kies je vechter", daagUit); };
+  const n = mijzelf ? plek(nuStand(), mijzelf.sleutel) : 0; paneel.className = "twee"; paneel.innerHTML = `<button class="knop geel groot" id="b-alleen">Vecht!<small>${n ? `je staat op plek ${n}` : "tegen wie je wil"}</small></button>${LIVE_URL ? `<div class="vier"><button class="knop" id="b-duo">Samen<small>op één telefoon</small></button><button class="knop" id="b-live">Uitdagen<small>ieder op een eigen telefoon</small></button></div>` : `<button class="knop groot" id="b-duo">Samen op één telefoon</button>`}`;
+  $("#b-alleen").onclick = () => { sfx("klik"); mijzelf ? toonRang(mijzelf) : kiesEen("Kies je vechter", toonRang); }; $("#b-duo").onclick = () => { sfx("klik"); kiesTwee(); }; if (LIVE_URL) $("#b-live").onclick = () => { sfx("klik"); mijzelf ? daagUit(mijzelf) : kiesEen("Kies je vechter", daagUit); };
 }
 $("#weg").onclick = () => { if (L && !L.dicht && !confirm("Stoppen? Dan is het gevecht ook voor de ander voorbij.")) return; sfx("klik"); begin(); };
-addEventListener("resize", maat); maat(); opLink ? open(opLink) : begin(); haalKast(); requestAnimationFrame(teken); document.fonts?.ready.then(() => beelden.clear());
+addEventListener("resize", maat); maat(); opLink ? open(opLink) : begin(); haalKast(); haalStand(); requestAnimationFrame(teken); document.fonts?.ready.then(() => beelden.clear());
 }

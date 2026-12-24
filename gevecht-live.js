@@ -48,3 +48,19 @@ function maakLijn({ kamer, token, kant }, op) {
   };
   return L;
 }
+
+/* ---------- de ranglijst ---------- */
+/* Iedereen begint met 1000 punten. Win je van iemand die hoger staat, dan krijg je er veel bij; van iemand die lager staat weinig.
+   Vecht je tegen de computer, dan veranderen alleen jouw eigen punten. Live telt zwaarder en dan verliest de ander ze ook echt.
+   Een stand is { sleutel: [punten, gewonnen, verloren, naam] }. Het Google-script rekent precies zo: verander je hier iets, dan daar ook. */
+const PUNTEN_START = 1000, SLEUTEL_OK = /^(kaart \d{1,2}|eigen \d{1,5})$/;
+const puntenErbij = (ik, zij, won, live) => { const d = Math.round((live ? 48 : 32) * ((won ? 1 : 0) - 1 / (1 + 10 ** ((zij - ik) / 400)))); return won ? Math.max(1, d) : Math.min(-1, d); };
+// u = { id, a, an, b, bn, zwaar, won, live }: a vocht tegen b (sleutels, met hun namen), zwaar = hoe sterk de computer speelde. Geeft wat a erbij krijgt
+function verreken(stand, u) {
+  const rij = (s, n) => { const r = stand[s] ||= [PUNTEN_START, 0, 0, ""]; r[3] = n; return r; }, a = rij(u.a, u.an), b = u.live ? rij(u.b, u.bn) : null;
+  const d = puntenErbij(a[0], b ? b[0] : u.zwaar, u.won, u.live); a[0] = Math.max(100, a[0] + d); a[u.won ? 1 : 2]++; if (b) { b[0] = Math.max(100, b[0] - d); b[u.won ? 2 : 1]++; } return d;
+}
+// wat er van internet komt, controleren we eerst
+function schoneStand(o) {
+  const s = {}; for (const k in o || {}) { const r = o[k]; if (SLEUTEL_OK.test(k) && Array.isArray(r) && r.slice(0, 3).every(Number.isFinite)) s[k] = [Math.round(r[0]), Math.round(r[1]), Math.round(r[2]), String(r[3] || "").slice(0, 14)]; } return s;
+}
