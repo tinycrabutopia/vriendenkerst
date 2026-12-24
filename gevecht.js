@@ -1,5 +1,5 @@
 /* Het gevecht in beeld: animaties, geluid, knoppen en de ladder. De regels staan in gevecht-regels.js.
-   Deze pagina LEEST je vechter en je vrienden uit de opslag van het spel, maar schrijft daar nooit in.
+   Deze pagina LEEST je vechter en je vrienden uit de opslag van het spel en de outfits van iedereen uit de Pronkkast, maar schrijft daar nooit in.
    De eigen stand (wie je al verslagen hebt) staat onder een eigen sleutel. Alleen een gevecht op twee telefoons gaat over internet, zie gevecht-live.js. */
 {
 const $ = s => document.querySelector(s), esc = t => String(t).replace(/[&<>"']/g, c => "&#" + c.charCodeAt(0) + ";");
@@ -7,23 +7,46 @@ const paneel = $("#paneel"), vel = $("#vel"), stand = $("#stand"), kalm = matchM
 
 /* ---------- wie doen er mee ---------- */
 const ZELF = 15, TOM = PERSONEN.findIndex(p => p.gast), LEEG = { hoofd: null, gezicht: null, lijf: null, hand: null, maatje: null };
-let S = {}; try { S = JSON.parse(localStorage.getItem("niet-inkakken-2")) || {}; } catch { }
+let S = {}, spelTekst; // de stand van het spel
+function leesSpel() { let t = null; try { t = localStorage.getItem("niet-inkakken-2"); } catch { } if (t === spelTekst) return false; spelTekst = t; try { S = JSON.parse(t) || {}; } catch { S = {}; } return true; }
+leesSpel();
 const EIGEN = "vriendenkerst-gevecht-1";
 let G = { verslagen: [], rondje: 0, geluid: S.geluid !== false }; try { Object.assign(G, JSON.parse(localStorage.getItem(EIGEN))); } catch { } if (!Array.isArray(G.verslagen)) G.verslagen = [];
 const bewaar = () => { try { localStorage.setItem(EIGEN, JSON.stringify(G)); } catch { } };
 // alleen spullen die bestaan en op de goede plek zitten
 const netjes = l => { const o = { wie: l.wie, eigen: Array.isArray(l.eigen) ? l.eigen : [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], ...LEEG }; for (const s in LEEG) if (ITEM[l[s]]?.s == s) o[s] = l[s]; return o; };
 const speler = (v, ik) => ({ sleutel: v.look.wie == ZELF ? "eigen " + v.id : "kaart " + v.look.wie, wie: v.look.wie, look: netjes(v.look), naam: PERSONEN[v.look.wie]?.n || v.naam || "Onbekend", bling: blingVanSpeler(v), ik });
-const mijzelf = S.look && (PERSONEN[S.look.wie] || S.look.wie === ZELF) ? speler({ id: S.id, naam: S.naam, look: S.look, bezit: S.bezit, p: S.best?.p }, true) : null;
-const allen = (() => {
-  const l = [...(mijzelf ? [mijzelf] : [])];
-  for (const v of S.vrienden || []) if (v?.look && (PERSONEN[v.look.wie] || v.look.wie === ZELF)) { const s = speler(v), k = l.findIndex(x => x.sleutel == s.sleutel); if (k < 0) l.push(s); else if (!l[k].ik && s.bling > l[k].bling) l[k] = s; }
+// een code uit de Pronkkast: wie, welke spullen aan en hoeveel BLING. Zelfde opbouw als leesCode in spel.js; verandert die, dan deze ook
+function leesKast(t) {
+  const b = []; let v = 0, n = 0; for (const c of String(t)) { const k = "abcdefghijklmnopqrstuvwxyz234567".indexOf(c); if (k < 0) return null; v = (v << 5 | k) & 0xffff; n += 5; if (n > 7) b.push(v >> (n -= 8) & 255); }
+  const [som, ...c] = b, nieuw = c[15] > 127, rijk = nieuw && c[15] & 64, heb = nieuw ? 12 : 8, eind = 16 + heb * (rijk ? 2 : 1), wie = c[2]; if (c.length < eind || c.reduce((a, x) => (a * 31 + x) & 255, 11) != som || !(PERSONEN[wie] || wie === ZELF)) return null;
+  const look = { wie, eigen: wie == ZELF ? c.slice(3, 8).flatMap(x => [x >> 4, x & 15]).map((x, k) => Math.min(x, OPTIES[SLEUTELS[k]].length - 1)) : null }; SLOTS.forEach(([s], k) => { const x = ITEMS[(c[8 + k] & 127) - 1]; if (x) look[s] = (c[8 + k] > 127 ? "g-" : "") + x.id; });
+  const bezit = (van, bij) => ITEMS.filter((_, i) => i < heb * 8 && c[van + (i >> 3)] >> (i & 7) & 1).map(x => bij + x.id).filter(id => ITEM[id]);
+  return { id: c[0] << 8 | c[1], look, p: c[13] << 8 | c[14], bezit: [...bezit(16, ""), ...(rijk ? bezit(16 + heb, "g-") : [])], naam: new TextDecoder().decode(new Uint8Array(c.slice(eind))).replace(/[\u0000-\u001f\ufffd]/g, "").trim().slice(0, 14) };
+}
+// Wie er meedoen: eerst jij zoals je in deze browser staat, dan de Pronkkast, dan vrienden die het spel hier al kende, en de rest in hun gewone kleren.
+// ladder = van weinig naar veel BLING, en Tom Sjalom als laatste. Als hij komt.
+let mijzelf, allen, ladder, scherm = null; // scherm = tekent het keuzescherm dat open staat opnieuw
+function stelOp() {
+  mijzelf = S.look && (PERSONEN[S.look.wie] || S.look.wie === ZELF) ? speler({ id: S.id, naam: S.naam, look: S.look, bezit: S.bezit, p: S.best?.p }, true) : null;
+  const l = mijzelf ? [mijzelf] : []; for (const v of Array.isArray(G.kast) ? G.kast.map(leesKast) : []) if (v) { const s = speler(v); if (!l.some(x => x.sleutel == s.sleutel)) l.push({ ...s, kast: true }); }
+  for (const v of S.vrienden || []) if (v?.look && (PERSONEN[v.look.wie] || v.look.wie === ZELF)) { const s = speler(v), k = l.findIndex(x => x.sleutel == s.sleutel); if (k < 0) l.push(s); else if (!l[k].ik && !l[k].kast && s.bling > l[k].bling) l[k] = s; }
   PERSONEN.forEach((_, wie) => { if (!l.some(x => x.wie == wie)) l.push(speler({ look: { wie }, bezit: [] })); });
-  return l.sort((a, b) => (a.wie == ZELF) - (b.wie == ZELF) || a.wie - b.wie);
-})();
-// de ladder: van weinig naar veel BLING, en Tom Sjalom als laatste. Als hij komt.
-const ladder = allen.filter(s => !s.ik).sort((a, b) => (a.wie == TOM) - (b.wie == TOM) || a.bling - b.bling || a.wie - b.wie);
-const kundeVan = s => klem(.2 + .5 * ladder.indexOf(s) / Math.max(1, ladder.length - 1) + G.rondje * .08, .2, .9);
+  allen = l.sort((a, b) => (a.wie == ZELF) - (b.wie == ZELF) || a.wie - b.wie);
+  ladder = allen.filter(s => !s.ik).sort((a, b) => (a.wie == TOM) - (b.wie == TOM) || a.bling - b.bling || a.wie - b.wie);
+}
+stelOp();
+const opnieuw = () => { stelOp(); if (scherm) { const y = vel.scrollTop; scherm(); vel.scrollTop = y; } };
+// haalt de codes op en onthoudt ze voor de volgende keer. We vragen het met een losse sleutel: dan geeft het script alleen de lijst en verandert er niets
+let kastTijd = 0;
+async function haalKast() {
+  if (!/^https?:/.test(SCORE_URL) || Date.now() - kastTijd < 60000) return; kastTijd = Date.now(); const stop = new AbortController(), klok = setTimeout(() => stop.abort(), 15000);
+  try { const a = await (await fetch(SCORE_URL, { method: "POST", body: JSON.stringify({ actie: "haal", sleutel: "s" + nieuwToken() }), signal: stop.signal })).json(); if (a.ok && Array.isArray(a.lijst) && JSON.stringify(a.lijst) != JSON.stringify(G.kast)) { G.kast = a.lijst.slice(0, 60); bewaar(); opnieuw(); } } catch { kastTijd = 0; } finally { clearTimeout(klok); }
+}
+// kom je terug uit het spel, dan trekken we meteen je nieuwe spullen aan
+const terugHier = () => { if (document.hidden) return; if (leesSpel()) opnieuw(); haalKast(); };
+document.addEventListener("visibilitychange", terugHier); addEventListener("pageshow", e => { if (e.persisted) terugHier(); }); addEventListener("storage", e => { if (e.key == "niet-inkakken-2") terugHier(); });
+const kundeVan = s => klem(.2 + .5 * ladder.findIndex(x => x.sleutel == s.sleutel) / Math.max(1, ladder.length - 1) + G.rondje * .08, .2, .9);
 
 /* ---------- geluid, net als in het spel ---------- */
 let ac, uit, dim, bron, muziekbuf;
@@ -134,7 +157,7 @@ let spoed = false; // na herladen halen we een live gevecht zonder animaties in
 const tw = (ms, fn = () => { }, houd) => spoed ? (fn(1), Promise.resolve()) : new Promise(klaar => lopend.push({ s: performance.now(), ms, fn, klaar, houd })), rust = ms => tw(ms);
 const zacht = q => q < .5 ? 2 * q * q : 1 - (2 - 2 * q) ** 2 / 2, tussen = (a, b, q) => a + (b - a) * q;
 let klaarMetMikken = null;
-function stop() { lopend.length = 0; klaarMetMikken?.(); poppen = []; vliegt = []; deeltjes = []; getallen = []; knalt = null; spoed = false; paneel.className = ""; }
+function stop() { lopend.length = 0; klaarMetMikken?.(); poppen = []; vliegt = []; deeltjes = []; getallen = []; knalt = null; spoed = false; scherm = null; paneel.className = ""; }
 
 /* ---------- op tijd tikken ---------- */
 // ms = hoelang het streepje erover doet, raak = wanneer het goed is, ruim/strak = speling in ms. Bij blokken is raak het moment waarop de klap aankomt.
@@ -345,24 +368,27 @@ function kop(s, b) { // kop en schouders, voor de lijsten
 }
 const lijst = (titel, inhoud) => { vel.innerHTML = `<div><header><h2>${titel}</h2><button class="knop" id="v-terug">Terug</button></header>${inhoud}</div>`; vel.hidden = false; vel.scrollTop = 0; $("#v-terug").onclick = () => { sfx("klik"); begin(); }; };
 function toonLadder() {
+  scherm = toonLadder;
   const nu = volgende(), n = s => Object.keys(LEEG).filter(k => s.look[k]).length, spullen = s => n(s) ? `draagt ${n(s)} ${n(s) > 1 ? "spullen" : "ding"}` : "in eigen kleren";
   lijst("De ladder", ladder.map((s, k) => [s, k]).reverse().map(([s, k]) => { const weg = G.verslagen.includes(s.sleutel); return `<div class="trede ${s == nu ? "nu" : weg ? "" : "dicht"}"><div data-kop="${k}"></div><div><b>${esc(s.naam)}</b><span>${weg ? "ingekakt" : s.wie == TOM ? "als hij komt" : spullen(s)}</span></div>${s == nu ? `<button class="knop geel" data-tegen="${k}">Vecht!</button>` : weg ? `<button class="knop" data-tegen="${k}">Weer</button>` : ""}</div>`; }).join(""));
   vel.querySelectorAll("[data-kop]").forEach(e => e.append(kop(ladder[e.dataset.kop], 150))); vel.querySelectorAll("[data-tegen]").forEach(e => e.onclick = () => vecht(mijzelf, ladder[e.dataset.tegen], kundeVan(ladder[e.dataset.tegen]))); vel.querySelector(".nu")?.scrollIntoView({ block: "center" });
 }
 const kaarten = een => `<div class="kaarten">${allen.map((s, k) => `<button class="kaart" data-k="${k}" ${s == een ? "disabled" : ""}><span></span>${esc(s.naam)}</button>`).join("")}</div>`;
 function kiesTwee(een) {
+  if (een) een = allen.find(s => s.sleutel == een.sleutel) || een; scherm = () => kiesTwee(een);
   lijst(een ? "Speler 2" : "Speler 1", kaarten(een));
   vel.querySelectorAll(".kaart").forEach(e => { const s = allen[e.dataset.k]; e.firstChild.append(kop(s, 210)); e.onclick = () => { sfx("klik"); een ? vecht(een, s) : kiesTwee(s); }; }); if (een) $("#v-terug").onclick = () => kiesTwee();
 }
 function kiesEen(titel, dan, terug) {
+  scherm = () => kiesEen(titel, dan, terug);
   lijst(titel, kaarten()); vel.querySelectorAll(".kaart").forEach(e => { const s = allen[e.dataset.k]; e.firstChild.append(kop(s, 210)); e.onclick = () => { sfx("klik"); dan(s); }; }); if (terug) $("#v-terug").onclick = terug;
 }
 function begin() {
-  sluitLijn(true); stop(); wakker(false); vel.hidden = stand.hidden = true; $("#titel").hidden = $("#geluid").hidden = false; kamerNr = KAMER_EIGEN; kamer = null;
+  sluitLijn(true); stop(); wakker(false); scherm = begin; vel.hidden = stand.hidden = true; $("#titel").hidden = $("#geluid").hidden = false; kamerNr = KAMER_EIGEN; kamer = null;
   poppen = mijzelf ? [pop(mijzelf.look, 0)] : [pop(allen[0].look, 1), pop(allen[6].look, -1)];
   paneel.className = "twee"; paneel.innerHTML = `${mijzelf ? `<button class="knop geel groot" id="b-alleen">Vecht je naar boven</button>` : `<a class="knop groot" href="index.html">Kies eerst je vechter</a>`}${LIVE_URL ? `<div class="vier"><button class="knop" id="b-duo">Samen<small>op één telefoon</small></button><button class="knop" id="b-live">Uitdagen<small>ieder op een eigen telefoon</small></button></div>` : `<button class="knop${mijzelf ? "" : " geel"} groot" id="b-duo">Samen op één telefoon</button>`}`;
   if (mijzelf) $("#b-alleen").onclick = () => { sfx("klik"); toonLadder(); }; $("#b-duo").onclick = () => { sfx("klik"); kiesTwee(); }; if (LIVE_URL) $("#b-live").onclick = () => { sfx("klik"); mijzelf ? daagUit(mijzelf) : kiesEen("Kies je vechter", daagUit); };
 }
 $("#weg").onclick = () => { if (L && !L.dicht && !confirm("Stoppen? Dan is het gevecht ook voor de ander voorbij.")) return; sfx("klik"); begin(); };
-addEventListener("resize", maat); maat(); opLink ? open(opLink) : begin(); requestAnimationFrame(teken); document.fonts?.ready.then(() => beelden.clear());
+addEventListener("resize", maat); maat(); opLink ? open(opLink) : begin(); haalKast(); requestAnimationFrame(teken); document.fonts?.ready.then(() => beelden.clear());
 }
