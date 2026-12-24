@@ -136,6 +136,7 @@ input[type=range]{accent-color:var(--rood)}
 /* alleen te winnen in de bonusgame met Tom Sjalom */
 .goudlabel.uniek{z-index:1;background:#0b7a78;color:#fff;border:solid var(--ink);border-width:0 2.5px 2.5px 0}.item:has(>.uniek){position:relative;overflow:hidden;padding-top:30px}.item:has(>.uniek):not(.dicht){hyphens:auto}.item .goudlabel.uniek{border-radius:0 0 9px 0;font-size:16px}
 .tweebuit.drie{grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}.drie .buit1{padding:27px 5px 9px}.drie .buit1 img{width:min(100%,84px)}.drie .buit1 .rang{max-width:100%}.drie .buit1 b{font-size:clamp(15px,4.3vw,21px);letter-spacing:.01em}
+@media(max-height:700px){.prijs{gap:9px;margin:2px auto}.prijs .drie .buit1{padding:25px 4px 6px;gap:4px}.prijs .drie .buit1 img{height:46px}.prijs .drie .buit1 b{font-size:15px}}
 #paneel.spel .doel .prijzen{display:flex;justify-content:center;gap:16px}.tomnog{text-align:center;text-wrap:balance}
 /* een spel dat het hele scherm vult */
 #groot{position:fixed;inset:0;z-index:2;overflow:hidden;background:#250d58;border:calc(var(--s,1px) * 8) solid var(--geel);box-sizing:border-box}

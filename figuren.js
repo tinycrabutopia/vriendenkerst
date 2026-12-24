@@ -198,7 +198,28 @@ const ITEMS = [
   // uniek: alleen te winnen in de bonusgame met Tom Sjalom, zie BONUS in inhoud.js. Hier bestaat geen gouden versie van
   { id: "tomyoghurt", s: "hand", n: "Toms pak yoghurt", q: 2, uniek: 1, h: "Gooi Tom Sjalom raak om 16:55", v: ATTR[8][0], d: ATTR[8][1] },
   { id: "tombril", s: "gezicht", n: "Toms gele bril", q: 3, uniek: 1, h: "Gooi Tom Sjalom raak om 16:55", bril: 1, d: GELEBRIL },
-  { id: "tomoutfit", s: "lijf", n: "Toms legendarische outfit", q: 4, uniek: 1, h: "Gooi Tom Sjalom raak om 16:55", c: OUTFIT[7].c, sch: OUTFIT[7].d, br: OUTFIT[7].br, kort: 1, d: OUTFIT[7].t }
+  { id: "tomoutfit", s: "lijf", n: "Toms legendarische outfit", q: 4, uniek: 1, h: "Gooi Tom Sjalom raak om 16:55", c: OUTFIT[7].c, sch: OUTFIT[7].d, br: OUTFIT[7].br, kort: 1, d: OUTFIT[7].t },
+  // geheim: staat nergens en telt nergens mee tot je hem hebt. Alleen te krijgen met de prijslink, zie PRIJS in spel.js
+  { id: "h83", s: "lijf", n: atob("R2VoYWFrdCBrZXJzdGdpbGV0"), q: 4, geheim: 1, h: "Geheim", c: "#fff1d0", sch: "#dcc79a", br: "#7a1f2b", d: (p, f) => {
+    const lap = (x, y, a, b, k, fn) => p.gr(x, y, k, () => { p.b(-13, -13, 26, 26, 3.5, b, 2.2); p.b(-9.5, -9.5, 19, 19, 2, a, 0); p.l("M-13 -6H-10M-13 0H-10M-13 6H-10M10 -6H13M10 0H13M10 6H13M-6 -13V-10M0 -13V-10M6 -13V-10M-6 10V13M0 10V13M6 10V13", "#2a0d0855", 1.3); fn(); });
+    const S = "#a9d99a", R = "#e3170a", G = "#1f8a4c", W = "#fff1d0", O = "#ffd000";
+    const boom = () => { p.z("M0 -9L7 5H-7Z", G); p.z("M-1.500 5H1.500V8H-1.500Z", "#5a321c"); p.o(0, -8, 2.2, 2.2, O, 0); p.o(-2, 1, 1.3, 1.3, R, 0); p.o(2.5, 3, 1.3, 1.3, O, 0); }, pop = () => { p.o(0, 4, 5.5, 5, "#fff", 1.2); p.o(0, -4, 4, 4, "#fff", 1.2); p.b(-3.500, -10, 7, 4, .5, "#2a0d08", 0); p.l("M-3.500 0H3.500", G, 2); }, bel = () => { p.o(0, 1, 6.5, 6.5, O, 1.4); p.l("M-6 1H6M0 3V6", "#2a0d08", 1.3); p.o(-2.5, -7, 2.4, 1.8, R, .8); p.o(2.5, -7, 2.4, 1.8, R, .8); };
+    const hert = () => { p.l("M-3 -4L-6 -9M3 -4L6 -9", "#5a321c", 1.8); p.o(0, 1, 5.5, 6.5, "#b06d36", 1.2); p.o(0, 4, 2.3, 2.1, "#ff3b30", .8); p.o(-2, -1, .9, .9, "#140404", 0); p.o(2, -1, .9, .9, "#140404", 0); }, st = () => ster(p, 0, 0, f ? .88 : .78, O, 1.2), hulst = () => { p.z("M0 3C-9 5 -10 -4 -8 -6C-3 -7 0 -2 0 3ZM0 3C9 5 10 -4 8 -6C3 -7 0 -2 0 3Z", G); for (const [x, y] of [[-2, 4], [2, 4], [0, 7]]) p.o(x, y, 2, 2, R, .6); };
+    for (const m of [-1, 1]) p.gr(112, 0, m, () => {
+      const v = "M21 160L56 160Q49 200 53 232Q58 240 90 238V304H4L6 286Z"; p.s(v, "#7db56d", 3.5); p.in(v, () => { p.l(steken(0, 172, 80, 262, 8), "#2a0d0833", 1.4); p.z("M0 270H90V304H0Z", "#5f9a52"); p.l("M10 273V300M17 273V300M24 273V300M31 273V300M38 273V300M45 273V300M52 273V300M59 273V300M66 273V300", "#a9d99a", 3); p.l("M0 269H90", INK, 2.5); }); p.l("M21 160L5 300", INK, 8); p.l("M21 160L5 300", "#0b4a28", 5); });
+    [[-1, [[S, R, boom], [W, G, hert], [G, O, st]], [R, W, pop]], [1, [[G, W, bel], [S, R, pop], [W, G, hulst]], [G, O, st]]].forEach(([m, l, zij]) => { l.forEach(([a, b, fn], i) => lap(112 + m * (36.5 - i * 3.200), 194 + i * 27.500, a, b, 1, fn)); lap(112 + m * 58, 253, zij[0], zij[1], 1, zij[2]); }); } },
+  // de rest van de gehaakte set: de muts en de sokken van de vorige kersten
+  { id: "h84", s: "hoofd", n: "Gehaakte kerstmuts", q: 3, geheim: 1, h: "Geheim", d: p => p.gr(97.5, 8, -.86, () => {
+    const v = "M-72 40C-80 -14 -56 -76 0 -84C54 -90 92 -44 94 58L62 62C62 26 56 0 46 -10C40 4 40 22 40 40Z", R = "#d8202c", W = "#fffaf0";
+    p.s(v, W, 4); p.in(v, () => { p.z("M-90 24H47V42H-90ZM-90 -10H47V7H-90Z", R); p.z("M46 -10L-161.2 -109.7L-95.3 -191.5ZM46 -10L-5.3 -234.2L99.7 -233.6ZM46 -10L189.2 -190.0L254.3 -107.6Z", W); p.z("M46 -10L-184.0 -10.0L-160.0 -112.3ZM46 -10L-97.5 -189.7L-2.6 -234.8ZM46 -10L97.0 -234.3L191.4 -188.2ZM46 -10L253.1 -110.1L276.0 -7.6Z", R); p.z("M46 5H106V20H46ZM46 35H106V50H46Z", R); p.l("M-62 34V-10M-73 34V-10M-51 34V-10A97 97 0 0 1 143 -10M-30 34V-10A76 76 0 0 1 122 -10V60M-9 34V-10A55 55 0 0 1 101 -10V60M12 34V-10A34 34 0 0 1 80 -10V60", "#7a101844", 2.4); p.z("M94 58C92 -44 54 -90 0 -84C60 -70 78 -20 80 60Z", "#5a101026"); });
+    p.l(v, INK, 4); p.b(-84, 32, 134, 42, 14, "#7da23c", 4); p.l("M-69 42V64M-55 42V64M-41 42V64M-27 42V64M-13 42V64M1 42V64M15 42V64M29 42V64", "#4d6f1e", 4.5);
+    p.gr(80, 84, 1.35, () => { p.s("M-21 -13Q-29 1 -19 9Q-21 21 -7 19Q1 27 9 18Q22 19 20 6Q29 -3 19 -11Q18 -23 6 -19Q-3 -27 -9 -19Q-21 -23 -21 -13Z", "#fff", 3); p.l("M-13 -9q5 -6 11 -4M3 -13q6 0 9 5M-11 5q7 5 13 0M7 3q5 1 8 -4", "#c9c4bd", 2.2); });
+  }) },
+  { id: "h85", s: "hand", n: "Gehaakte kerstsokken", q: 3, geheim: 1, h: "Geheim", v: 48, d: p => {
+    const v = "M-34 -62H30V0C34 20 84 16 90 46C92 68 74 74 54 74H-4C-36 74 -42 46 -36 18Z", R = "#c2183a", B = "#37595a", G = "#58b368";
+    const sok = () => { p.s(v, G, 4); p.in(v, () => { p.z("M-60 -62H60V-39H-60Z", R); p.z("M-60 -39H60V-16H-60Z", B); p.z("M30 6L-110.0 6.0L-90.0 78.1Z", R); p.z("M30 6L-40.0 127.2L32.4 146.0Z", B); p.z("M44 6H58V96H44ZM72 6H120V96H72Z", R); p.g.setLineDash([.1, 10]); p.l("M-60 -39H60M-60 -16H60M-60 6H30M30 12V96M44 12V96M58 12V96M72 12V96M30 6L-100.0 6.0M30 6L-82.6 71.0M30 6L-35.0 118.6", "#fff0cf", 5); p.g.setLineDash([]); p.z("M90 46C92 68 74 74 54 74H-4C30 64 70 64 90 40Z", "#2008083a"); }); p.l(v, INK, 4); p.b(-42, -92, 80, 32, 9, G, 4); p.l("M-31 -84V-68M-19 -84V-68M-7 -84V-68M5 -84V-68M17 -84V-68M29 -84V-68", "#2f7a40", 4.5); };
+    p.gr(212, 226, .74, sok, -.34); p.gr(200, 240, .78, sok, .06);
+  } }
 ];
 const BEZIT_START = ["muts", "shirt"];
 const UURBUIT = { "10:00": ["mok", "lees"], "11:00": ["piek", "boom"], "12:00": ["koks", "kiphoed"], "13:00": ["vergiet", "spruit"], "14:00": ["bier", "kat"], "15:00": ["rendiertrui", "snor"], "16:00": ["kroon", "smoking"], "17:00": ["lepel", "sneeuwtrui"], "18:00": ["poot", "schort"], "19:00": ["peper", "vlam"], "20:00": ["bitterbal", "badjas"], "21:00": ["pyjama", "wekker"], "22:00": ["zon", "lamp"], "23:00": ["ster", "wijn"], "00:00": ["lichtjes", "halo"], "01:00": ["slaap", "rendier"], "02:00": ["boa"], "03:00": ["glow"], "04:00": ["pannetje"], "05:00": ["hartbril"], "06:00": ["vogel"], "07:00": ["oorwarm"], "08:00": ["croissant"], "09:00": ["zwabber"], slot: ["doorzet"] };
@@ -206,8 +227,8 @@ const ITEM = Object.fromEntries(ITEMS.map((x, i) => [x.id, Object.assign(x, { i 
 for (const [u, l] of Object.entries(UURBUIT)) l.forEach((id, k) => ITEM[id].h ||= k ? `Doe het goed om ${u}` : u);
 ITEMS.forEach(x => { if (x.haak) x.h = "Vang de bol wol van Michelle"; });
 /* Gouden uitvoeringen: zijn de gewone items op, dan krijg je ze in goud. Ze staan wel in ITEM, maar niet in ITEMS,
-   dus je verzameling blijft uit 83 items bestaan. De code is "g-" plus die van het gewone item */
-const GOUDNAAM = { shirt: "Gouden shirt", peper: "Gouden peper", neus: "Gouden neus", doos: "Ingepakt in goud", vuur: "Gouden vlammen op je hoofd", kerstpak: "Gouden kerstmanpak", rendier: "Gouden rendier", drie: "Gouden 3D-bril", halo: "Gouden aureool (onverdiend)" };
+   dus je verzameling wordt er niet groter van. De code is "g-" plus die van het gewone item */
+const GOUDNAAM = { shirt: "Gouden shirt", peper: "Gouden peper", neus: "Gouden neus", doos: "Ingepakt in goud", vuur: "Gouden vlammen op je hoofd", kerstpak: "Gouden kerstmanpak", rendier: "Gouden rendier", h83: atob("R291ZGVuIGtlcnN0Z2lsZXQ="), h84: "Gouden haakmuts", h85: "Gouden haaksokken", drie: "Gouden 3D-bril", halo: "Gouden aureool (onverdiend)" };
 for (const x of ITEMS) if (!x.uniek && !/^Gouden|^Kroon van/.test(x.n)) ITEM["g-" + x.id] = { ...x, id: "g-" + x.id, goud: 1, n: GOUDNAAM[x.id] || (x.haak ? x.n + " van gouddraad" : "Gouden " + x.n[0].toLowerCase() + x.n.slice(1)), c: x.c && goud(x.c), sch: x.sch && goud(x.sch), br: x.br && goud(x.br), d: (p, f) => x.d(goudpen(p), f) };
 const gewoon = id => id?.replace(/^g-/, ""), aantalGoud = l => (l || []).filter(id => ITEM[id]?.goud).length, aantalItems = l => (l || []).length - aantalGoud(l);
 const SLOTS = [["hoofd", "Hoofd"], ["gezicht", "Gezicht"], ["lijf", "Outfit"], ["hand", "Attribuut"], ["maatje", "Buddy"]];
@@ -364,7 +385,7 @@ const straal = (g, x, y, r, n, kleur, draai = 0) => { g.fillStyle = kleur; g.beg
 function portret(l, w = 300, mood = "", punten = false) {
   const h = Math.round(w * 1.158), c = mk(w, h), g = c.getContext("2d"), k = w / 252, [a, b, d] = kleurVan(l), kam = kamerVan(l), q = g.createRadialGradient(w / 2, h * .55, 0, w / 2, h * .55, h * .72);
   q.addColorStop(0, a); q.addColorStop(.5, b); q.addColorStop(1, d); g.fillStyle = q; if (kam < 0) { g.fillRect(0, 0, w, h); straal(g, w / 2, h * .55, h, 20, "#ffffff22"); } else g.drawImage(kamerBeeld(kam, w, h, h * .97), 0, 0);
-  g.save(); g.scale(k, k); g.translate(6, 30); if (l.hoofd && ["boom", "piek", "lamp", "vuur", "kiphoed", "borden", "gewei", "bierhelm"].includes(gewoon(l.hoofd))) { g.translate(112, 262); g.scale(.84, .84); g.translate(-112, -262); } figuur(pen(g, 1.15), l, 0, mood, true); g.restore(); if (!punten) return c;
+  g.save(); g.scale(k, k); g.translate(6, 30); if (l.hoofd && ["boom", "piek", "lamp", "vuur", "kiphoed", "borden", "gewei", "bierhelm", "h84"].includes(gewoon(l.hoofd))) { g.translate(112, 262); g.scale(.84, .84); g.translate(-112, -262); } figuur(pen(g, 1.15), l, 0, mood, true); g.restore(); if (!punten) return c;
   g.fillStyle = "#0002"; const s = w / 50; g.beginPath(); for (let y = s / 2; y < h; y += s) for (let x = s / 2; x < w; x += s) { g.moveTo(x + s * .2, y); g.arc(x, y, s * .2, 0, 7); } g.fill(); return c;
 }
 // Zichtbare randen voor losse voorwerpen en het pronkstuk met alle accessoires.

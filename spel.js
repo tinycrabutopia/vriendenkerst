@@ -22,6 +22,8 @@ const uurNaam = i => i < 0 ? "09:59" : UREN[Math.min(i, UREN.length - 1)].u;
 const heet = v => PERSONEN[v.look.wie]?.n || v.naam || "Onbekend", echt = v => PERSONEN[v.look.wie]?.e || "";
 const VASTE = [...PERSONEN.keys()].filter(k => !PERSONEN[k].gast); // wie er echt bij is, dus zonder de gast
 const ik = () => ({ id: S.id, naam: S.naam, look: S.look, i: S.best.i, p: S.best.p, bezit: S.bezit, ik: 1 });
+// geheime items tellen pas mee in "van de zoveel" als je ze hebt
+const telt = l => ITEMS.filter(x => !x.geheim || (l || []).includes(x.id)).length;
 const LVK = ["", "#b9c4d4", "#d98b4a", "#5cc8f0", "#ffd000", "#ff7a00", "#ef5fa7"]; // randkleur per level
 
 /* ---------- uitdaagcode: personage, spullen, score en verzameling in één reeks letters ----------
@@ -81,7 +83,7 @@ function samen(o, inlog) {
   if (inlog) { S.id = o.id; S.naam = o.naam || ""; Object.assign(S.look, o.look); S.run = o.run || S.run; } else if (!S.run && !R && o.run && (o.rondes || 0) >= S.rondes) S.run = o.run; S.rondes = Math.max(S.rondes, o.rondes || 0);
 }
 async function haal() {
-  if (!LIVE) return; laatst = Date.now(); const vast = S.vast; try { const a = await roep({ actie: "haal", sleutel: S.sleutel }); if (!a.ok) throw 0; if (a.eigen) samen(JSON.parse(a.eigen)); else if (vast) losgelaten(); opBord(a.lijst); if (!R && vel.hidden) begin(); } catch { contact = "fout"; if ($("#livebord")) $("#livebord").textContent = LIVETEKST(); }
+  if (!LIVE) return; laatst = Date.now(); const vast = S.vast; try { const a = await roep({ actie: "haal", sleutel: S.sleutel }); if (!a.ok) throw 0; if (a.eigen) samen(JSON.parse(a.eigen)); else if (vast) losgelaten(); opBord(a.lijst); if (!R && vel.hidden) { begin(); meldPrijs(); } } catch { contact = "fout"; if ($("#livebord")) $("#livebord").textContent = LIVETEKST(); }
 }
 // zet een vechter op jouw naam; geeft "" terug als het lukt, en anders wat er misging
 async function zetVast(look, pin) {
@@ -524,7 +526,7 @@ function blingMeter(v, eigen) {
 }
 const eigenBling = () => `<div class="blingmeter"><b>BLING</b>${blingMeter(ik(), true)}</div>`;
 function verzameling() {
-  const aantal = ITEMS.filter(x => S.bezit.includes(x.id)).length, over = ITEMS.length - aantal;
+  const aantal = ITEMS.filter(x => S.bezit.includes(x.id)).length, over = telt(S.bezit) - aantal;
   return `<div class="verzameling"><b>${esc(heet(ik()))}</b><strong>${aantal} ${aantal === 1 ? "item" : "items"} verzameld</strong><span>${over ? `Nog ${over} te gaan` : "Collectie compleet!"}</span></div>`;
 }
 // Alle gerechten op volgorde. Een uur kan er twee hebben
@@ -1004,7 +1006,7 @@ function aanbod(o, goed, u) {
   // alles van dit niveau al gehad? Dan mag wat je eerder liet liggen terugkomen, en anders de rest van de uren
   if (l.length < 2) l = [...new Set([...l, ...wissel(uur.flat().filter(id => id && !S.bezit.includes(id))).sort((a, b) => ITEM[a].q - ITEM[b].q)])].slice(0, 2);
   // zijn de gewone items op, dan vul je aan met goud: eerst dat van dit uur, dan van de rest van je kast. Wat je deze ronde al liet liggen, komt achteraan
-  if (l.length < 2) { const inGoud = l => l.map(id => "g-" + id).filter(id => ITEM[id] && !ITEM[id].haak && !S.bezit.includes(id)), heb = l => l.filter(id => S.bezit.includes(id)); l = [...new Set([...l, ...[...inGoud(heb(goed ? [twee, een] : [een])), ...wissel(inGoud(S.bezit))].sort((a, b) => R.nee.includes(a) - R.nee.includes(b))])].slice(0, 2); }
+  if (l.length < 2) { const inGoud = l => l.map(id => "g-" + id).filter(id => ITEM[id] && !ITEM[id].haak && !ITEM[id].geheim && !S.bezit.includes(id)), heb = l => l.filter(id => S.bezit.includes(id)); l = [...new Set([...l, ...[...inGoud(heb(goed ? [twee, een] : [een])), ...wissel(inGoud(S.bezit))].sort((a, b) => R.nee.includes(a) - R.nee.includes(b))])].slice(0, 2); }
   R.extra = prijs.filter(id => !l.includes(id) && ITEM[id].q > 2); R.heat = R.melk = false; return l;
 }
 // zeldzaamheid in sterren: 1 is gewoon, 4 is legendarisch
@@ -1045,14 +1047,14 @@ function einde() {
   const r = R; ligt = true; mood = ""; sfx("buit"); sneeuwpluim(0, figY - 160, 60, FEEST); knal("ZZZ!"); hud();
   const l = rang(), plek = l.findIndex(v => v.ik) + 1, gerechten = menuStand();
   // één volgend doel: eerst naar de helft van je verzameling, daarna een item dat je nog niet hebt, met hoe je eraan komt
-  const n = aantalItems(S.bezit), mijl = [[Math.ceil(ITEMS.length / 4), "een kwart"], [Math.ceil(ITEMS.length / 2), "de helft"]].find(([m]) => n < m), nog = mijl && mijl[0] - n, mis = !mijl && wissel(ITEMS.filter(x => !S.bezit.includes(x.id) && x.id != "kabouter"))[0];
+  const n = aantalItems(S.bezit), mijl = [[Math.ceil(telt(S.bezit) / 4), "een kwart"], [Math.ceil(telt(S.bezit) / 2), "de helft"]].find(([m]) => n < m), nog = mijl && mijl[0] - n, mis = !mijl && wissel(ITEMS.filter(x => !S.bezit.includes(x.id) && !x.geheim && x.id != "kabouter"))[0];
   toon1(`<h2>Tien uur. Naar bed!</h2><p class="punten">${r.p} BLING${r.oud && r.p > r.oud ? `<em>Nieuw record!</em>` : ""}</p><p class="klein">${!r.oud ? "Je eerste ronde zit erop." : r.p > r.oud ? "" : `Je record blijft ${r.oud}.`}${l.length > 1 ? ` Plek ${plek} van ${l.length}.` : ""} ${mijl ? `Nog ${nog} ${nog == 1 ? "item" : "items"} en je hebt ${mijl[1]}.` : mis ? "" : "Je collectie is compleet!"}</p>${mis ? `<p class="tip"><img src="${icon(mis.id, true)}" alt=""><span>Volgende buit: ${esc(/^\d/.test(mis.h) ? `speel ${mis.h}` : mis.h)}</span></p>` : ""}${r.nieuw.length ? `<div class="oogst">${[...r.nieuw].sort((a, b) => ITEM[b].q - ITEM[a].q).map(id => `<img class="${klasse(ITEM[id])}" src="${icon(id)}" alt="${esc(ITEM[id].n)}" title="${esc(ITEM[id].n)}">`).join("")}</div>` : ""}<button class="knop rood" id="kaart">${KAARTJE}<span>Bekijk je kerstmenu!<small>${gerechten < GANGEN.length ? `${gerechten} van ${GANGEN.length} gerechten vrijgespeeld` : `Alle ${GANGEN.length} gerechten vrijgespeeld`}</small></span></button><div class="verder"><button class="knop" id="nog">${LUS}Speel nog een keer!</button><button class="knop" id="bord">${BEKER}Pronkkast</button><button class="knop" id="huis">${HUIS}Hoofdmenu</button></div>`, "slot"); hud();
   K("kaart", menukaart); K("bord", () => scorebord()); K("huis", begin); K("nog", () => { begin(); nieuweRonde(); });
 }
 
 /* ---------- groot vel ---------- */
 function open(titel, html) { ruimPronkstukOp(); vel.className = ""; vel.hidden = false; vel.innerHTML = `<div class="binnen"><div class="velkop"><h2>${titel}</h2><button class="knop twee" id="dicht">Terug</button></div>${html}</div>`; vel.scrollTop = 0; K("dicht", sluit); $("#hud").hidden = true; paneel.hidden = true; }
-function sluit() { ruimPronkstukOp(); vel.hidden = true; vel.innerHTML = ""; vel.className = ""; paneel.hidden = false; $("#hud").hidden = false; if (R) hud(); else begin(); }
+function sluit() { ruimPronkstukOp(); vel.hidden = true; vel.innerHTML = ""; vel.className = ""; paneel.hidden = false; $("#hud").hidden = false; if (R) hud(); else { begin(); if (!opening) meldPrijs(); } }
 addEventListener("keydown", e => { if (e.key == "Escape") return vel.hidden ? pauze() : sluit(); if (vel.hidden && !paneel.classList.contains("wacht") && /^[1-4]$/.test(e.key) && document.activeElement?.tagName != "INPUT") paneel.querySelector(`[data-k="${e.key - 1}"]`)?.click(); });
 // een poppetje met gloed op een eigen doek, k = grootte
 function podiumPop(g, v, x, y, k, t) { g.save(); g.translate(x, y); g.scale(k, k); aura(g, level(v), t); g.restore(); const f = Math.floor(t / 380) % 2, m = drawChar({ ...v.look, maatje: null }, f, "", k * 2, 1.2); g.drawImage(m, x - VAK.mx * k, y - VAK.my * k, VAK.w * k, VAK.h * k); if (v.look.maatje) pen(g, 1.2).gr(x - 74 * k, y - 4, k * .76, () => ITEM[v.look.maatje].d(pen(g, 1.2), f)); } // buddy dicht tegen je aan, zodat hij op het podium past
@@ -1061,7 +1063,7 @@ function podiumPop(g, v, x, y, k, t) { g.save(); g.translate(x, y); g.scale(k, k
 let tab = "hoofd";
 function kast() {
   if (S.look.wie == null) return kies(kast);
-  open("Kledingkast", `<div class="kast lv${level(ik())}"><div class="etalage"><canvas id="spiegel" role="img" aria-label="Zo zie je er nu uit"></canvas><div class="naambord"><div><b>${esc(heet(ik()))}</b><span>${aantalItems(S.bezit)}/${ITEMS.length} items</span></div>${eigenBling()}</div></div><div class="kasten"><div class="tabs">${[...SLOTS, ["decor", "Decor"]].map(([s, n]) => `<button class="knop" data-tab="${s}">${n}</button>`).join("")}</div><div id="inhoud"></div></div></div>`);
+  open("Kledingkast", `<div class="kast lv${level(ik())}"><div class="etalage"><canvas id="spiegel" role="img" aria-label="Zo zie je er nu uit"></canvas><div class="naambord"><div><b>${esc(heet(ik()))}</b><span>${aantalItems(S.bezit)}/${telt(S.bezit)} items</span></div>${eigenBling()}</div></div><div class="kasten"><div class="tabs">${[...SLOTS, ["decor", "Decor"]].map(([s, n]) => `<button class="knop" data-tab="${s}">${n}</button>`).join("")}</div><div id="inhoud"></div></div></div>`);
   vel.className = "kastvel"; // het vel zelf staat stil: alleen de items schuiven, je vechter blijft in beeld
   vel.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => { tab = b.dataset.tab; sfx("klik"); vul(); $("#inhoud").scrollTop = 0; });
   let k = 0, gepast = -1e4; const doek = $("#spiegel"), bord = vel.querySelector(".naambord"), sp = doek.getContext("2d");
@@ -1079,9 +1081,9 @@ function kast() {
     vel.querySelectorAll("[data-tab]").forEach(b => { b.classList.toggle("aan", b.dataset.tab == tab); b.setAttribute("aria-pressed", b.dataset.tab == tab); });
     if (tab == "decor") return vulDecor(() => { gepast = performance.now(); vul(); });
     const eigen = { hoofd: "Eigen hoofd", gezicht: "Eigen gezicht", lijf: "Eigen outfit", hand: "Eigen attribuut", maatje: "Geen buddy" }[tab];
-    const l = ITEMS.filter(x => x.s == tab).sort((a, b) => a.q - b.q), mijn = l.filter(x => S.bezit.includes(x.id)), nog = l.filter(x => !S.bezit.includes(x.id)), rijk = l.map(x => ITEM["g-" + x.id]).filter(x => x && S.bezit.includes(x.id));
+    const l = ITEMS.filter(x => x.s == tab).sort((a, b) => a.q - b.q), mijn = l.filter(x => S.bezit.includes(x.id)), nog = l.filter(x => !S.bezit.includes(x.id) && !x.geheim), rijk = l.map(x => ITEM["g-" + x.id]).filter(x => x && S.bezit.includes(x.id));
     const kop = (t, n) => `<h3>${t} <span>${n}</span></h3>`, tijd = x => /^\d\d:\d\d$/.test(x.h) ? `<time>${x.h}</time>` : `<small>${esc(x.h)}</small>`;
-    const stuk = x => `<button class="knop item ${klasse(x)} ${S.look[tab] == x.id ? "aan" : ""}" data-id="${x.id}">${x.uniek ? UNIEKLABEL : ""}<img src="${icon(x.id)}" alt=""><span>${sterren(x.q)}${esc(x.n)}${x.haak ? "<small>door Michelle</small>" : ""}</span></button>`;
+    const stuk = x => `<button class="knop item ${klasse(x)} ${S.look[tab] == x.id ? "aan" : ""}" data-id="${x.id}">${x.uniek || x.geheim ? UNIEKLABEL : ""}<img src="${icon(x.id)}" alt=""><span>${sterren(x.q)}${esc(x.n)}${x.haak ? "<small>door Michelle</small>" : ""}</span></button>`;
     $("#inhoud").innerHTML = `${kop("Van jou", mijn.length)}<div class="items"><button class="knop item ${S.look[tab] ? "" : "aan"}" data-id="">${foto({ wie: S.look.wie, eigen: S.look.eigen })}<span>${eigen}</span></button>${mijn.map(stuk).join("")}</div>
       ${rijk.length ? `${kop("In goud", rijk.length)}<div class="items">${rijk.map(stuk).join("")}</div>` : ""}
       ${nog.length ? `${kop("Nog te halen", nog.length)}<div class="items">${nog.map(x => `<div class="knop item q${x.q} dicht">${x.uniek ? UNIEKLABEL : ""}<img src="${icon(x.id, true)}" alt="Nog geheim"><span>${sterren(x.q)}${tijd(x)}</span></div>`).join("")}</div>` : ""}`;
@@ -1131,7 +1133,7 @@ const rang = () => [...(S.look.wie == null ? [] : [ik()]), ...S.vrienden].sort((
   blingVanSpeler(b) - blingVanSpeler(a) || (b.bezit?.length || 0) - (a.bezit?.length || 0) || heet(a).localeCompare(heet(b), "nl") || a.id - b.id);
 const besteItems = (v, n) => (v.bezit || []).filter(id => !BEZIT_START.includes(id) && !v.bezit.includes("g-" + id)).sort((a, b) => ITEM[b].q - ITEM[a].q || (ITEM[b].goud || 0) - (ITEM[a].goud || 0) || ITEM[b].i - ITEM[a].i).slice(0, n);
 const podiumTekst = top => !top.length ? "Het podium is nog leeg" : top.map((v, k) => `${k + 1}: ${heet(v)}, ${level(v)} van de 6 BLING-sterren`).join(", ");
-const bordRijen = l => { const over = VASTE.filter(k => !l.some(v => v.look.wie == k)); return `${l.map((v, k) => `<li class="${v.ik ? "zelf" : ""} ${k < 3 ? "top" + (k + 1) : ""}"><b class="nr">${k + 1}</b>${foto(v.look, "lv" + level(v))}<div><b>${esc(heet(v))}</b><span>${LEVELS[level(v) - 1][1]}</span>${blingMeter(v, v.ik)}</div><div class="vitrine"><span>${aantalItems(v.bezit)}/${ITEMS.length}${aantalGoud(v.bezit) ? `<i>+${aantalGoud(v.bezit)} goud</i>` : ""}</span>${besteItems(v, 5).map(id => `<img class="${klasse(ITEM[id])}" src="${icon(id)}" alt="${esc(ITEM[id].n)}" title="${esc(ITEM[id].n)}">`).join("")}</div></li>`).join("")}
+const bordRijen = l => { const over = VASTE.filter(k => !l.some(v => v.look.wie == k)); return `${l.map((v, k) => `<li class="${v.ik ? "zelf" : ""} ${k < 3 ? "top" + (k + 1) : ""}"><b class="nr">${k + 1}</b>${foto(v.look, "lv" + level(v))}<div><b>${esc(heet(v))}</b><span>${LEVELS[level(v) - 1][1]}</span>${blingMeter(v, v.ik)}</div><div class="vitrine"><span>${aantalItems(v.bezit)}/${telt(v.bezit)}${aantalGoud(v.bezit) ? `<i>+${aantalGoud(v.bezit)} goud</i>` : ""}</span>${besteItems(v, 5).map(id => `<img class="${klasse(ITEM[id])}" src="${icon(id)}" alt="${esc(ITEM[id].n)}" title="${esc(ITEM[id].n)}">`).join("")}</div></li>`).join("")}
     ${over.map(k => `<li class="nogniet"><b class="nr">–</b>${foto({ wie: k })}<div><b>${esc(PERSONEN[k].n)}</b><span>${esc(PERSONEN[k].e)}</span><span>Nog niet gespeeld</span></div></li>`).join("")}`; };
 // Nieuwe stand van vrienden: ververs alleen het podium en de lijst, zodat je pronkstuk in beeld blijft.
 function ververs() {
@@ -1240,10 +1242,28 @@ function wisAlles() {
   K("dicht", terug); K("w-nee", terug);
   K("w-ja", () => { gewist = true; clearTimeout(wacht); try { localStorage.removeItem(SLEUTEL); localStorage.removeItem("niet-inkakken-1"); } catch { } location.replace(kaal); });
 }
-function vanLink() { const m = location.hash.match(/^#v-([a-z2-7-]+)$/i); if (!m) return; const r = voegToe(m[1]); if (r.fout) return; bericht = r.v && r.n ? `${esc(heet(r.v))} daagt je uit met ${aantalItems(r.v.bezit)} items!` : r.n ? "De Pronkkast is bijgewerkt." : ""; if (!R && vel.hidden) begin(); }
+/* Prijslink uit het haakspel (wesleyklein443.github.io/crochetchristmas): die geeft de gehaakte set, en voor de winnaar ook in goud.
+   De codes staan ook in dat spel, dus niet veranderen. */
+const GEHAAKT = ["h84", "h83", "h85"], PRIJS = { "#pak-k7m3xq9d": GEHAAKT, "#pak-w4tz8rbn": [...GEHAAKT, ...GEHAAKT.map(id => "g-" + id)] };
+function toonPrijs(l, titel, tekst) {
+  open(titel, `<div class="pauze prijs"><p>${tekst}</p><div class="tweebuit${l.length < 2 ? " solo" : l.length > 2 ? " drie" : ""}">${l.map(id => ITEM[id]).map(x => `<div class="buit1 ${klasse(x)}">${UNIEKLABEL}<img src="${icon(x.id)}" alt="">${sterren(x.q)}<b>${esc(x.n)}</b></div>`).join("")}</div><button class="knop rood" id="naarkast">${S.look.wie == null ? "Kies je vechter" : "Naar je kledingkast"}</button></div>`);
+  K("naarkast", () => { tab = ITEM[l[0]].s; kast(); });
+}
+// Meldt elk gewonnen item één keer op dit apparaat, ook als het via de Pronkkast van je andere telefoon komt. S.gezien = al gemeld
+function meldPrijs() {
+  if (R || !vel.hidden) return false; const l = S.bezit.filter(id => ITEM[id]?.geheim && !S.gezien?.includes(id)); if (!l.length) return false;
+  S.gezien = [...(S.gezien || []), ...l]; bewaar(); toonPrijs(l, "Gewonnen!", "Vers van de haaknaald. Nu in je kledingkast!"); sfx("buit"); knal("TADA!"); return true;
+}
+function prijs() {
+  const l = PRIJS[location.hash.toLowerCase()]; if (!l) return false; history.replaceState(null, "", location.href.split("#")[0]);
+  if (!vel.hidden) sluit(); if (R) { R = null; begin(); } // je ronde blijft bewaard, je kunt zo weer verder
+  const nieuw = l.filter(geef); if (nieuw.length) { nieuw.forEach(id => S.look[ITEM[id].s] = id); bewaar(); begin(); } // pakken is meteen dragen
+  if (!meldPrijs()) toonPrijs(l.slice(-3), "Die heb je al!", "Dit ligt al in je kledingkast."); return true;
+}
+function vanLink() { if (prijs()) return; const m = location.hash.match(/^#v-([a-z2-7-]+)$/i); if (!m) return; const r = voegToe(m[1]); if (r.fout) return; bericht = r.v && r.n ? `${esc(heet(r.v))} daagt je uit met ${aantalItems(r.v.bezit)} items!` : r.n ? "De Pronkkast is bijgewerkt." : ""; if (!R && vel.hidden) begin(); }
 addEventListener("resize", () => { if (Math.abs(innerWidth - W * schaal) > 1 || innerHeight > H * schaal + 1 || innerHeight < H * schaal * .55) maat(); else plaatsLogo(); });
 if (LIVE && !S.sleutel) S.sleutel = nieuweSleutel();
-tekenLogo(); begin(); maat(); vanLink(); addEventListener("hashchange", vanLink); if (/^\?opnieuw\b/.test(location.search)) wisAlles();
+tekenLogo(); begin(); maat(); vanLink(); meldPrijs(); addEventListener("hashchange", vanLink); if (/^\?opnieuw\b/.test(location.search)) wisAlles();
 new ResizeObserver(plaatsLogo).observe(paneel);
 if (LIVE) { meld = () => { clearTimeout(wacht); wacht = setTimeout(stuur, 2500); }; bewaar(); if (!laatst) haal(); setInterval(() => { if ($("#livebord") && !document.hidden && Date.now() - laatst > 20000) haal(); }, 5000); addEventListener("visibilitychange", () => { if (document.hidden) { if (!S.vast) return; const b = bericht1(); if (b.code + b.stand != gestuurd) navigator.sendBeacon?.(SCORE_URL, JSON.stringify(b)); } else if (!document.hidden) haal(); }); } requestAnimationFrame(teken);
 document.fonts?.load("20px Bangers").then(() => { tekenLogo(); kamers = []; voorraad.clear(); plaatsLogo(); }).catch(() => { });
