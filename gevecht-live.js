@@ -4,7 +4,7 @@
 
 // Het webadres van dat script (eindigt op /exec). Leeg = de knop voor twee telefoons staat er niet.
 const LIVE_URL = "https://script.google.com/macros/s/AKfycbxisjxMDG-5A7RUBwlCTQQpIVL3i5sfp1Zv0O1lPlwE0ZCXwTmhy1U-FyhGf5qYeWh-LA/exec";
-const LIVE_VERSIE = 1; // ophogen als de regels veranderen, dan spelen een oude en een nieuwe pagina nooit tegen elkaar
+const LIVE_VERSIE = 2; // ophogen als de regels veranderen, dan spelen een oude en een nieuwe pagina nooit tegen elkaar
 
 const slaap = ms => new Promise(r => setTimeout(r, ms));
 const nieuwToken = () => [...crypto.getRandomValues(new Uint8Array(20))].map(x => "abcdefghijklmnopqrstuvwxyz234567"[x & 31]).join("");

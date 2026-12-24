@@ -26,13 +26,22 @@ h1,h2,p{margin:0}
 
 /* bovenin: wie er vecht en hoeveel energie er nog is */
 #stand{position:fixed;z-index:2;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(680px,calc(100% - 16px));display:grid;grid-template-columns:1fr 40px 1fr;gap:6px;align-items:start}
-.wie{background:var(--creme);border:3px solid var(--zwart);border-radius:10px;padding:4px 7px 6px;height:52px;position:relative}
+.wie{background:var(--creme);border:3px solid var(--zwart);border-radius:10px;padding:4px 7px 6px;height:63px;position:relative}
 .wie b{display:block;font:400 18px/1.15 var(--kop);letter-spacing:.02em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:30px}
 .wie em{position:absolute;right:7px;top:5px;font:400 16px/1.15 var(--kop)}
 .wie .balk{height:14px;border:3px solid var(--zwart);border-radius:8px;background:#5a1238;overflow:hidden;margin-top:3px}
 .wie .balk i{display:block;height:100%;background:var(--groen);transition:width .45s cubic-bezier(.2,.8,.3,1)}
+.wie .balk{position:relative}.wie .balk i{position:relative}
+.wie .balk s{position:absolute;inset:0 auto 0 0;background:#fff;transition:width .5s .45s ease-in}
+.lampjes{display:flex;justify-content:space-between;padding:0 5px;margin-top:3px;position:relative}
+.lampjes::before{content:"";position:absolute;left:0;right:0;top:1px;border-top:2px solid var(--zwart)}
+.lampjes i{position:relative;width:10px;height:11px;border:2px solid var(--zwart);border-radius:45% 45% 50% 50%;background:#a08c78;transition:background .2s}
+.lampjes .aan{background:var(--l);box-shadow:0 0 7px 2px var(--l);animation:floep .35s}
+.lampjes i:nth-child(4n+1){--l:#ff3b2e}.lampjes i:nth-child(4n+2){--l:#5fd12a}.lampjes i:nth-child(4n+3){--l:#ffc400}.lampjes i:nth-child(4n){--l:#39b6ff}
+.lampjes.vol .aan{animation:knipper .5s infinite alternate}.lampjes.vol .aan:nth-child(2n){animation-delay:-.5s}
+@keyframes floep{40%{transform:scale(2)}}@keyframes knipper{to{filter:brightness(1.35);transform:scale(1.25)}}
 .wie .balk i.half{background:var(--geel)}.wie .balk i.laag{background:var(--oranje)}
-.wie .st{position:absolute;left:4px;top:55px;display:flex;gap:4px}.wie .st span{padding:3px 7px 1px;border:2.5px solid var(--zwart);border-radius:8px;background:var(--geel);font:400 14px/1.1 var(--kop);white-space:nowrap}
+.wie .st{position:absolute;left:4px;top:66px;display:flex;gap:4px}.wie .st span{padding:3px 7px 1px;border:2.5px solid var(--zwart);border-radius:8px;background:var(--geel);font:400 14px/1.1 var(--kop);white-space:nowrap}
 .wie.r .st{left:auto;right:4px}
 .wie.beurt{background:#fff;box-shadow:0 0 0 3px var(--geel)}
 .rond{width:40px;height:40px;padding:0;border:3px solid var(--zwart);border-radius:50%;background:var(--geel);display:grid;place-items:center;box-shadow:2px 3px 0 var(--zwart)}
@@ -52,11 +61,42 @@ h1,h2,p{margin:0}
 .vier .knop{height:68px;font-size:clamp(16px,4.7vw,20px);line-height:1;text-wrap:balance;padding:4px 7px 3px}
 .zeg{font:400 clamp(20px,5.8vw,25px)/1.15 var(--stoer);color:#fff;text-align:center;text-shadow:0 2px 0 var(--zwart),0 0 6px var(--zwart);text-wrap:balance}
 .zeg.klein{font-size:18px}
+/* de zes knoppen in een beurt */
+#paneel.zes{grid-template-columns:repeat(4,1fr);grid-template-rows:minmax(0,1.12fr) minmax(0,1fr);gap:8px 7px;align-content:stretch}
+.zes .knop{min-height:0;padding:3px 5px;line-height:1;transition:filter .2s}
+.zes .breed{grid-column:span 2;grid-template-columns:auto minmax(0,1fr);gap:7px;place-content:center stretch;align-items:center;justify-items:start;text-align:left;padding-left:7px}
+.zes .tx{font-size:clamp(16px,4.7vw,21px);text-wrap:balance}.zes .klein .tx{font-size:clamp(14px,4vw,17px);white-space:nowrap}
+.zes .breed small{font-size:max(10px,.56em)}.zes .klein small{font-size:10px;letter-spacing:-.02em;margin-top:1px}
+.zes .ic canvas{display:block;width:44px;height:44px}.zes .klein .ic canvas{width:27px;height:27px;margin:auto}
+.zes .klein{align-content:center}
+.zes .laadt{opacity:1;color:#fff;background:linear-gradient(90deg,#a80d03 var(--vol),#4a1712 var(--vol))}.zes .laadt .ic{opacity:.6}
+.zes .vol{position:relative;background:linear-gradient(100deg,#ff7a00,#ffd000,#fff6c4,#ffd000,#ff7a00) 0/220% 100%;box-shadow:3px 4px 0 var(--zwart),0 0 16px 4px #ffd000;animation:glans 1.1s linear infinite,wieg .5s ease-in-out infinite alternate}
+@keyframes glans{to{background-position:-220% 0}}@keyframes wieg{from{rotate:-.8deg}to{rotate:.8deg}}
+
 /* het tikbalkje */
-.baan{position:relative;height:58px;border:4px solid var(--zwart);border-radius:14px;background:var(--creme);overflow:hidden;box-shadow:4px 5px 0 var(--zwart)}
-.baan i{position:absolute;top:0;bottom:0}.baan .goed{background:var(--geel)}.baan .top{background:var(--rood)}
-.baan.blok .goed{background:#8fdcff}.baan.blok .top{background:#2663d9}
-.baan b{position:absolute;top:-4px;bottom:-4px;left:0;width:9px;margin-left:-4.5px;background:#fff;border:3px solid var(--zwart);border-radius:5px}
+.baan{position:relative;height:58px;margin:24px 5px 0;border:4px solid var(--zwart);border-radius:32px;background:#3a0a0a;box-shadow:0 0 0 3px var(--geel),0 0 0 6px var(--zwart),4px 10px 0 2px #1404048c}
+.spoor{position:absolute;inset:0;border-radius:28px;overflow:hidden;background:repeating-linear-gradient(115deg,#5a1210 0 15px,#43090a 15px 30px) 0/200% 100%;box-shadow:inset 0 5px 0 #0006}
+.spoor::after{content:"";position:absolute;inset:5px 14px auto;height:9px;border-radius:9px;background:#ffffff30}
+.baan i{position:absolute;top:0;bottom:0;display:grid;place-items:center;font:400 27px/1 var(--kop);color:#fff}
+.baan .goed{background:linear-gradient(#ffe45c,#ffb400);box-shadow:0 0 14px #ffd000}
+.baan .top{background:linear-gradient(#ff5a45,var(--rood) 55%,#a80d03);border-inline:3px solid #fff;animation:klop .42s ease-in-out infinite alternate}
+.baan .top.ja{background:var(--groen);animation:none}.baan .top.nee{background:#6b5a55;animation:none;opacity:.8}
+@keyframes klop{from{filter:brightness(1)}to{filter:brightness(1.4)}}
+.baan.blok{background:#08163c;box-shadow:0 0 0 3px #8fdcff,0 0 0 6px var(--zwart),4px 10px 0 2px #1404048c}
+.blok .spoor{background:repeating-linear-gradient(65deg,#152a66 0 15px,#0e1d4a 15px 30px)}
+.baan.blok .goed{background:linear-gradient(#c8f0ff,#7fd0fa);box-shadow:0 0 14px #8fdcff}.baan.blok .top{background:linear-gradient(#5c93ff,#2663d9 55%,#143f9c)}
+.baan b{position:absolute;z-index:1;top:-9px;bottom:-9px;left:0;width:9px;margin-left:-4.5px;background:#fff;border:3px solid var(--zwart);border-radius:5px;box-shadow:0 0 10px #fff}
+.baan b span{position:absolute;left:50%;top:-29px;width:38px;height:38px;margin-left:-19px;padding:3px;border:3px solid var(--zwart);border-radius:50%;background:#fff}
+.baan b canvas{display:block;width:100%;height:100%}
+.stempel{position:absolute;z-index:2;inset:0;display:grid;place-items:center;font:400 46px/1 var(--kop);letter-spacing:.03em;color:#fff;-webkit-text-stroke:9px var(--zwart);paint-order:stroke fill;rotate:-4deg;white-space:nowrap;animation:stempel .22s cubic-bezier(.2,1.6,.4,1) both;pointer-events:none}
+@keyframes stempel{from{transform:scale(2.6);opacity:0}}
+.r2 .stempel{color:var(--geel);font-size:52px}.r0 .stempel{color:#d8c7b8}
+.baan.r2{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--zwart),0 0 30px 12px var(--geel)}.baan.r0 .spoor{filter:grayscale(.8) brightness(.75)}.baan.r0{animation:schud .26s}
+@keyframes schud{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-4px)}}
+/* opladen */
+.stamp u{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,#c8190f,#ff7a00 45%,#ffd000 85%,#fff6c4);transition:width .08s;box-shadow:0 0 18px #ffd000}
+.stamp .grens{width:4px;margin-left:-2px;background:#fff}
+.stamp em{position:absolute;inset:0;display:grid;place-items:center;font:400 34px/1 var(--kop);letter-spacing:.04em;color:#fff;-webkit-text-stroke:7px var(--zwart);paint-order:stroke fill}
 
 /* titel en lijsten */
 #titel{position:fixed;z-index:1;top:calc(max(8px,env(safe-area-inset-top)) + 34px);left:0;right:0;text-align:center;pointer-events:none}
@@ -76,16 +116,17 @@ h1,h2,p{margin:0}
 .kaarten{display:grid;grid-template-columns:repeat(auto-fill,minmax(98px,1fr));gap:9px}
 .kaart{padding:5px;background:var(--creme);border:3px solid var(--zwart);border-radius:11px;box-shadow:3px 4px 0 var(--zwart);font:400 17px/1.1 var(--kop);display:grid;gap:5px}
 .kaart:disabled{opacity:.4;box-shadow:none}
-@media(orientation:landscape) and (max-height:520px){.vier{grid-template-columns:repeat(4,1fr)}#titel h1{font-size:58px}#titel{top:6px}#paneel.twee{grid-template-columns:1fr 1fr}#paneel.twee .zeg{grid-column:1/-1}}
+@media(orientation:landscape) and (max-height:520px){.vier{grid-template-columns:repeat(4,1fr)}#paneel.zes{grid-template:minmax(0,1fr)/repeat(8,1fr)}.zes .breed{grid-column:span 2}.zes .breed .ic canvas{width:34px;height:34px}.baan{height:40px;margin-top:8px}.baan b span{display:none}.stempel,.r2 .stempel{font-size:36px}#titel h1{font-size:58px}#titel{top:6px}#paneel.twee{grid-template-columns:1fr 1fr}#paneel.twee .zeg{grid-column:1/-1}}
+@media(prefers-reduced-motion:reduce){.zes .vol,.baan .top,.lampjes .aan,.lampjes.vol .aan,.baan.r0,.stempel{animation:none}}
 </style>
 </head>
 <body>
 <canvas id="beeld" aria-hidden="true"></canvas>
 <div id="titel" hidden><h1>Vechten!</h1><p>Wie inkakt, verliest</p></div>
 <div id="stand" hidden>
-  <div class="wie l"><b></b><em></em><div class="balk"><i></i></div><div class="st"></div></div>
+  <div class="wie l"><b></b><em></em><div class="balk"><s></s><i></i></div><div class="lampjes"></div><div class="st"></div></div>
   <button class="rond" id="weg" aria-label="Stoppen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
-  <div class="wie r"><b></b><em></em><div class="balk"><i></i></div><div class="st"></div></div>
+  <div class="wie r"><b></b><em></em><div class="balk"><s></s><i></i></div><div class="lampjes"></div><div class="st"></div></div>
 </div>
 <button class="rond" id="geluid" aria-label="Geluid"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9v6h4l6 5V4L7 9Z" fill="#fff1d0"/><path class="aan" d="M16.5 9q2 3 0 6M19.5 6.5q4 5.5 0 11"/><path class="uit" d="M17 9l5 6M22 9l-5 6"/></svg></button>
 <main id="paneel"></main>
@@ -95,6 +136,7 @@ h1,h2,p{margin:0}
 <script src="figuren.js"></script>
 <script src="kamers.js"></script>
 <script src="gevecht-regels.js"></script>
+<script src="gevecht-show.js"></script>
 <script src="gevecht-live.js"></script>
 <script src="gevecht.js"></script>
 </body>
